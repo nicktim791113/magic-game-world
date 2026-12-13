@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "魔法遊戲世界",
+  "short_name": "魔法世界",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#10162e",
+  "theme_color": "#10162e",
+  "icons": [
+    { "src": "./art/world-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./art/world-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

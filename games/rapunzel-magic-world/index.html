@@ -1,0 +1,4580 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#9C27B0">
+    <meta name="application-name" content="樂佩魔法">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="樂佩魔法">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="format-detection" content="telephone=no">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="assets/icons/icon-512.png">
+    <title>樂佩的魔法世界 V3.0</title>
+    <style>
+        :root {
+            --pink: #E91E63;
+            --rose: #FF4081;
+            --purple: #7B2CBF;
+            --violet: #9C27B0;
+            --gold: #FFC857;
+            --cream: #FFF6D8;
+            --leaf: #3E9E59;
+            --sky: #A8E6FF;
+            --ink: #3A2A44;
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-right: env(safe-area-inset-right, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --safe-left: env(safe-area-inset-left, 0px);
+            --page-bg: linear-gradient(180deg, #9DE6FF 0%, #FFE7A8 73%, #95D875 73%, #49A752 100%);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--page-bg);
+        }
+
+        body {
+            margin: 0;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            min-height: -webkit-fill-available;
+            padding: 0;
+            overflow: hidden;
+            background: var(--page-bg);
+            color: var(--ink);
+            font-family: "Segoe UI", "Microsoft JhengHei", Tahoma, Geneva, Verdana, sans-serif;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        button {
+            font: inherit;
+            touch-action: manipulation;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            background: var(--page-bg);
+        }
+
+        #game-container::before {
+            content: "";
+            position: absolute;
+            left: clamp(22px, 7vw, 90px);
+            bottom: 14vh;
+            width: clamp(72px, 12vw, 135px);
+            height: clamp(205px, 36vh, 360px);
+            background:
+                linear-gradient(90deg, transparent 38%, #F9D878 38% 48%, transparent 48% 56%, #F9D878 56% 66%, transparent 66%),
+                linear-gradient(180deg, #CDB3E9 0%, #9F78CE 100%);
+            border: 4px solid rgba(87, 56, 133, 0.35);
+            border-radius: 18px 18px 10px 10px;
+            box-shadow: inset -14px 0 0 rgba(70, 35, 122, 0.12), 0 12px 24px rgba(82, 54, 93, 0.22);
+            z-index: 0;
+        }
+
+        #game-container::after {
+            content: "";
+            position: absolute;
+            left: clamp(72px, 12vw, 156px);
+            bottom: 13vh;
+            width: clamp(28px, 4vw, 44px);
+            height: 46vh;
+            background: repeating-linear-gradient(
+                45deg,
+                #FFD24F 0 14px,
+                #F6AE2D 14px 24px,
+                #FFE58F 24px 38px
+            );
+            border-radius: 999px;
+            transform: rotate(12deg);
+            transform-origin: top center;
+            box-shadow: 0 4px 0 rgba(112, 73, 32, 0.12);
+            z-index: 1;
+        }
+
+        .tower-roof {
+            position: absolute;
+            left: clamp(8px, 5vw, 70px);
+            bottom: calc(14vh + clamp(196px, 35vh, 350px));
+            width: clamp(98px, 16vw, 162px);
+            height: clamp(70px, 11vh, 105px);
+            background: linear-gradient(135deg, #7B2CBF, #C147E9);
+            clip-path: polygon(50% 0, 100% 100%, 0 100%);
+            filter: drop-shadow(0 8px 10px rgba(69, 33, 103, 0.2));
+            z-index: 1;
+        }
+
+        .lantern {
+            position: absolute;
+            width: 28px;
+            height: 38px;
+            border-radius: 48% 48% 44% 44%;
+            background: radial-gradient(circle at 50% 38%, #FFF8B5 0 18%, #FFD166 42%, #F9A03F 100%);
+            box-shadow: 0 0 18px rgba(255, 198, 72, 0.85);
+            animation: lanternFloat 5s ease-in-out infinite;
+            opacity: 0.86;
+            z-index: 0;
+        }
+
+        .lantern:nth-of-type(2) { top: 12%; right: 16%; animation-delay: -1.5s; transform: scale(0.9); }
+        .lantern:nth-of-type(3) { top: 27%; right: 34%; animation-delay: -2.4s; transform: scale(0.72); }
+        .lantern:nth-of-type(4) { top: 18%; left: 34%; animation-delay: -3.6s; transform: scale(0.78); }
+
+        @keyframes lanternFloat {
+            0%, 100% { translate: 0 0; }
+            50% { translate: 0 -16px; }
+        }
+
+        .scene-sun,
+        .scene-cloud,
+        .scene-hills,
+        .scene-fence,
+        .scene-sign {
+            position: absolute;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .scene-sun {
+            top: 7vh;
+            right: 9vw;
+            width: clamp(74px, 10vw, 120px);
+            height: clamp(74px, 10vw, 120px);
+            border-radius: 50%;
+            background: radial-gradient(circle, #FFF7B0 0 22%, #FFD36E 52%, rgba(255, 183, 77, 0) 72%);
+            opacity: 0.84;
+            filter: blur(0.2px);
+        }
+
+        .scene-cloud {
+            width: 150px;
+            height: 52px;
+            border-radius: 999px;
+            background:
+                radial-gradient(circle at 24% 48%, rgba(255,255,255,0.92) 0 30px, transparent 31px),
+                radial-gradient(circle at 52% 34%, rgba(255,255,255,0.96) 0 42px, transparent 43px),
+                radial-gradient(circle at 78% 52%, rgba(255,255,255,0.9) 0 28px, transparent 29px);
+            opacity: 0.72;
+            filter: blur(0.3px);
+        }
+
+        .cloud-a { top: 12vh; left: 24vw; transform: scale(0.9); }
+        .cloud-b { top: 21vh; right: 18vw; transform: scale(0.72); opacity: 0.58; }
+
+        .scene-hills {
+            left: -8vw;
+            right: -8vw;
+            bottom: 28vh;
+            height: 23vh;
+            background:
+                radial-gradient(80% 76% at 18% 100%, rgba(97, 174, 96, 0.46) 0 54%, transparent 55%),
+                radial-gradient(76% 72% at 58% 100%, rgba(72, 154, 116, 0.38) 0 58%, transparent 59%),
+                radial-gradient(70% 80% at 88% 100%, rgba(117, 188, 105, 0.36) 0 56%, transparent 57%);
+        }
+
+        .scene-fence {
+            left: 0;
+            right: 0;
+            bottom: 24vh;
+            height: 42px;
+            opacity: 0.55;
+            background:
+                linear-gradient(#B8894A 0 9px, transparent 9px 100%) 0 11px / 100% 22px repeat-x,
+                repeating-linear-gradient(90deg, transparent 0 38px, #A46A35 38px 48px, transparent 48px 70px);
+        }
+
+        .scene-sign {
+            display: none;
+            right: 13vw;
+            bottom: 28vh;
+            width: 72px;
+            height: 48px;
+            border-radius: 12px;
+            background: #FFE8A3;
+            border: 5px solid #B87935;
+            box-shadow: 0 10px 0 rgba(83, 74, 52, 0.12);
+        }
+
+        .scene-sign::before {
+            content: "";
+            position: absolute;
+            left: 28px;
+            bottom: -58px;
+            width: 12px;
+            height: 58px;
+            border-radius: 8px;
+            background: #94612F;
+        }
+
+        .scene-sign::after {
+            content: "GO";
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            color: #5C6670;
+            font-weight: 900;
+        }
+
+        #menu-screen,
+        #summary-screen,
+        #pause-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            z-index: 100;
+            padding: calc(22px + var(--safe-top)) calc(22px + var(--safe-right)) calc(22px + var(--safe-bottom)) calc(22px + var(--safe-left));
+        }
+
+        #menu-screen {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(4px);
+            gap: 0;
+            justify-content: flex-start;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+            touch-action: pan-y;
+            padding: calc(clamp(12px, 2vh, 22px) + var(--safe-top)) calc(clamp(12px, 2vh, 22px) + var(--safe-right)) calc(clamp(12px, 2vh, 22px) + var(--safe-bottom)) calc(clamp(12px, 2vh, 22px) + var(--safe-left));
+        }
+
+        [data-world-home]:not([hidden]) {
+            display: inline-flex;
+            flex: none;
+            align-items: center;
+            align-self: flex-start;
+            min-height: 44px;
+            padding: 0 14px;
+            border: 1px solid #dcc7f0;
+            border-radius: 999px;
+            color: #6b268e;
+            background: #f8efff;
+            font-size: 14px;
+            font-weight: 800;
+            text-decoration: none;
+        }
+
+        #summary-screen,
+        #pause-overlay {
+            display: none;
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(5px);
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+            touch-action: pan-y;
+        }
+
+        #guide-modal {
+            position: absolute;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 180;
+            padding: calc(18px + var(--safe-top)) calc(18px + var(--safe-right)) calc(18px + var(--safe-bottom)) calc(18px + var(--safe-left));
+            background: rgba(45, 28, 60, 0.32);
+            backdrop-filter: blur(5px);
+        }
+
+        .guide-dialog {
+            position: relative;
+            width: min(92vw, 720px);
+            max-height: min(86vh, 680px);
+            overflow: auto;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+            touch-action: pan-y;
+            padding: 22px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.96);
+            box-shadow: 0 18px 42px rgba(57, 38, 72, 0.22);
+            text-align: left;
+        }
+
+        .guide-dialog h2 {
+            margin-right: 46px;
+            margin-bottom: 8px;
+        }
+
+        .guide-close {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            width: 38px;
+            height: 38px;
+        }
+
+        .guide-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 14px;
+        }
+
+        .guide-section {
+            padding: 14px;
+            border-radius: 14px;
+            background: rgba(255, 246, 216, 0.72);
+            border: 2px solid rgba(233, 30, 99, 0.12);
+        }
+
+        .guide-section h3 {
+            margin: 0 0 10px;
+            color: var(--purple);
+            font-size: 1.05rem;
+        }
+
+        .guide-section p,
+        .guide-section li {
+            color: #5B4B63;
+            font-weight: 700;
+            line-height: 1.45;
+        }
+
+        .guide-section p {
+            margin: 0 0 8px;
+        }
+
+        .guide-section ul {
+            margin: 0;
+            padding-left: 1.2em;
+        }
+
+        .guide-note {
+            margin: 14px 0 0;
+            color: #0C7C59;
+            font-weight: 900;
+            text-align: center;
+        }
+
+        h1 {
+            color: var(--purple);
+            font-size: clamp(1.9rem, 4vw, 3rem);
+            line-height: 1.05;
+            margin: 0 0 8px;
+            text-shadow: 2px 2px 0px #FFF;
+        }
+
+        h2 {
+            color: var(--purple);
+            font-size: clamp(1.8rem, 5vw, 2.7rem);
+            margin: 0 0 12px;
+        }
+
+        .subtitle {
+            color: #5B4B63;
+            font-size: 1rem;
+            margin: 0 0 12px;
+        }
+
+        .options-container {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(104px, 1fr));
+            gap: 12px;
+            width: min(92vw, 860px);
+        }
+
+        .play-actions {
+            width: min(92vw, 760px);
+            display: grid;
+            grid-template-columns: minmax(190px, 1.1fr) minmax(220px, 1fr);
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .adventure-btn {
+            min-height: 50px;
+            border: 0;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #FF4081, #7B2CBF);
+            color: white;
+            cursor: pointer;
+            font-weight: 900;
+            font-size: 1.05rem;
+            box-shadow: 0 6px 0 #B52C74, 0 14px 24px rgba(107, 54, 114, 0.18);
+        }
+
+        .challenge-hint {
+            min-height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 12px;
+            border-radius: 16px;
+            background: rgba(255,255,255,0.7);
+            color: #5B4B63;
+            font-weight: 800;
+        }
+
+        .option-btn,
+        .primary-btn,
+        .tool-btn {
+            border: 0;
+            cursor: pointer;
+            color: var(--ink);
+            background: rgba(255, 255, 255, 0.94);
+            box-shadow: 0 6px 0 #D23A78, 0 14px 24px rgba(107, 54, 114, 0.15);
+        }
+
+        .option-btn {
+            min-height: 90px;
+            border: 3px solid var(--rose);
+            border-radius: 18px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        .option-btn:active,
+        .primary-btn:active,
+        .tool-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #D23A78, 0 8px 16px rgba(107, 54, 114, 0.12);
+        }
+
+        .option-icon {
+            font-size: 2.65rem;
+            line-height: 1;
+            margin-bottom: 8px;
+        }
+
+        .option-text {
+            color: var(--pink);
+            font-size: 1.05rem;
+            font-weight: 800;
+        }
+
+        .settings-panel {
+            width: min(92vw, 860px);
+            margin-top: 10px;
+            display: grid;
+            grid-template-columns: 1.2fr 0.9fr 0.8fr 0.8fr;
+            gap: 10px;
+        }
+
+        .setting-row {
+            display: grid;
+            gap: 8px;
+            text-align: left;
+        }
+
+        .setting-label {
+            color: #5B4B63;
+            font-size: 0.92rem;
+            font-weight: 800;
+        }
+
+        .segmented {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .seg-btn {
+            min-height: 42px;
+            border: 2px solid rgba(233, 30, 99, 0.25);
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.92);
+            color: #5B4B63;
+            cursor: pointer;
+            font-weight: 900;
+            box-shadow: 0 4px 0 rgba(210, 58, 120, 0.6);
+        }
+
+        .seg-btn.active {
+            color: white;
+            background: linear-gradient(135deg, var(--rose), var(--purple));
+            border-color: transparent;
+        }
+
+        .toggle-line {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 8px 10px;
+            border-radius: 14px;
+            background: rgba(255,255,255,0.7);
+            align-self: end;
+            min-height: 58px;
+        }
+
+        .toggle-btn {
+            min-width: 86px;
+            min-height: 38px;
+            border: 2px solid rgba(233, 30, 99, 0.25);
+            border-radius: 14px;
+            background: white;
+            color: var(--pink);
+            cursor: pointer;
+            font-weight: 900;
+            box-shadow: 0 4px 0 rgba(210, 58, 120, 0.65);
+        }
+
+        .info-btn {
+            color: var(--purple);
+        }
+
+        .age-segmented {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .audio-panel {
+            width: min(92vw, 860px);
+            margin-top: 10px;
+            display: grid;
+            /* 3-column on wide screens, stacks down to 1 column on narrow ones. */
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 10px;
+        }
+
+        .audio-row {
+            display: grid;
+            grid-template-columns: auto 1fr auto auto;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: 14px;
+            background: rgba(255,255,255,0.78);
+            box-shadow: 0 4px 0 rgba(210, 58, 120, 0.18);
+        }
+
+        .audio-row .audio-icon {
+            font-size: 1.2rem;
+        }
+
+        .audio-row .audio-label {
+            color: #5B4B63;
+            font-weight: 800;
+            font-size: 0.9rem;
+        }
+
+        .audio-row input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 8px;
+            border-radius: 999px;
+            background: linear-gradient(to right, var(--rose), var(--purple));
+            outline: none;
+            cursor: pointer;
+        }
+
+        .audio-row input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: white;
+            border: 3px solid var(--purple);
+            box-shadow: 0 2px 6px rgba(123, 44, 191, 0.4);
+            cursor: pointer;
+        }
+
+        .audio-row input[type="range"]::-moz-range-thumb {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: white;
+            border: 3px solid var(--purple);
+            box-shadow: 0 2px 6px rgba(123, 44, 191, 0.4);
+            cursor: pointer;
+        }
+
+        .audio-row .audio-value {
+            min-width: 36px;
+            text-align: right;
+            color: var(--purple);
+            font-weight: 900;
+            font-size: 0.92rem;
+        }
+
+        .audio-test-btn {
+            min-width: 56px;
+            min-height: 34px;
+            border: 2px solid rgba(233, 30, 99, 0.25);
+            border-radius: 12px;
+            background: white;
+            color: var(--pink);
+            cursor: pointer;
+            font-weight: 900;
+            font-size: 0.85rem;
+            box-shadow: 0 3px 0 rgba(210, 58, 120, 0.65);
+        }
+
+        .audio-test-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 rgba(210, 58, 120, 0.65);
+        }
+
+        @media (max-width: 720px) {
+            .audio-panel {
+                width: 100%;
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+
+            .audio-row {
+                padding: 8px 10px;
+                gap: 8px;
+            }
+
+            .audio-row .audio-label {
+                font-size: 0.82rem;
+            }
+        }
+
+        .menu-panels {
+            width: min(92vw, 720px);
+            display: grid;
+            grid-template-columns: 1fr 1fr 1.45fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .mini-panel {
+            min-height: 74px;
+            padding: 10px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.76);
+            box-shadow: 0 8px 18px rgba(107, 54, 114, 0.1);
+            text-align: left;
+        }
+
+        .mini-panel-title {
+            color: var(--purple);
+            font-weight: 900;
+            margin-bottom: 8px;
+        }
+
+        .badge-row,
+        .leaderboard-list,
+        .shop-grid {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .badge-pill,
+        .leader-pill,
+        .shop-card {
+            border-radius: 14px;
+            background: rgba(255,255,255,0.9);
+            padding: 8px 10px;
+            font-size: 0.88rem;
+            font-weight: 800;
+            color: #5B4B63;
+        }
+
+        .badge-pill.locked {
+            opacity: 0.42;
+            filter: grayscale(0.75);
+        }
+
+        .shop-card {
+            flex: 1 1 112px;
+        }
+
+        .shop-card button {
+            width: 100%;
+            margin-top: 5px;
+            min-height: 32px;
+            border: 0;
+            border-radius: 12px;
+            background: var(--rose);
+            color: white;
+            cursor: pointer;
+            font-weight: 900;
+        }
+
+        .shop-card button:disabled {
+            opacity: 0.45;
+            cursor: default;
+        }
+
+        .shop-panel {
+            min-width: 0;
+        }
+
+        .coin-line {
+            color: var(--pink);
+            font-weight: 900;
+        }
+
+        #hud {
+            position: absolute;
+            top: calc(12px + var(--safe-top));
+            left: calc(12px + var(--safe-left));
+            right: calc(12px + var(--safe-right));
+            display: none;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        #stats-board,
+        #control-board {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+            padding: 8px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.88);
+            box-shadow: 0 4px 14px rgba(60, 42, 64, 0.14);
+        }
+
+        #control-board {
+            pointer-events: auto;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            min-width: 64px;
+            padding: 6px 8px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.68);
+            font-weight: 800;
+            font-size: 0.94rem;
+            white-space: nowrap;
+        }
+
+        .stat-label {
+            color: #5E5268;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        .mission-stat {
+            min-width: 96px;
+        }
+
+        #mission-val {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .mission-target-icon {
+            width: 34px;
+            height: 34px;
+            flex: 0 0 auto;
+            display: inline-block;
+            background-image: var(--sprite-image);
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: contain;
+            filter: drop-shadow(0 5px 5px rgba(48, 38, 54, 0.16));
+            animation: missionPulse 1.45s ease-in-out infinite;
+        }
+
+        .mission-count {
+            min-width: 28px;
+            color: #0C7C59;
+            font-weight: 900;
+        }
+
+        .tool-btn {
+            width: 44px;
+            height: 40px;
+            border-radius: 14px;
+            display: grid;
+            place-items: center;
+            border: 2px solid rgba(233, 30, 99, 0.22);
+            font-size: 1.15rem;
+        }
+
+        #combo-toast,
+        #encourage-toast,
+        #mission-toast {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 45;
+            pointer-events: none;
+            text-align: center;
+            text-shadow: 2px 2px 0 #FFF;
+            opacity: 0;
+        }
+
+        #combo-toast {
+            top: 86px;
+            color: var(--pink);
+            font-size: clamp(1.25rem, 4vw, 2.2rem);
+            font-weight: 900;
+        }
+
+        #encourage-toast {
+            top: 132px;
+            color: var(--purple);
+            font-size: clamp(1rem, 3vw, 1.45rem);
+            font-weight: 800;
+        }
+
+        #mission-toast {
+            top: 178px;
+            color: #0C7C59;
+            font-size: clamp(1rem, 3vw, 1.35rem);
+            font-weight: 900;
+        }
+
+        /* Painted storybook backgrounds per mode (ChatGPT-generated, original
+           fairy-tale magic scenery). ID-qualified so they outrank #game-container's
+           own background. cover keeps them full-bleed.
+           Default = PORTRAIT art (1024x1536) for phones. A landscape media query
+           below swaps to WIDE art (1536x1024) so desktop/tablet don't get the
+           portrait image cropped down to a thin center band. */
+        #game-container.theme-balloon  { background: url('assets/images/backgrounds/bg-balloon.jpg')  center / cover no-repeat; }
+        #game-container.theme-lantern  { background: url('assets/images/backgrounds/bg-lantern.jpg')  center / cover no-repeat; }
+        #game-container.theme-fruit    { background: url('assets/images/backgrounds/bg-fruit.jpg')    center / cover no-repeat; }
+        #game-container.theme-animal   { background: url('assets/images/backgrounds/bg-animal.jpg')   center / cover no-repeat; }
+        #game-container.theme-vehicle  { background: url('assets/images/backgrounds/bg-vehicle.jpg')  center / cover no-repeat; }
+        #game-container.theme-machine  { background: url('assets/images/backgrounds/bg-machine.jpg')  center / cover no-repeat; }
+        #game-container.theme-alphabet { background: url('assets/images/backgrounds/bg-alphabet.jpg') center / cover no-repeat; }
+
+        @media (orientation: landscape) {
+            #game-container.theme-balloon  { background-image: url('assets/images/backgrounds/bg-balloon-wide.jpg'); }
+            #game-container.theme-lantern  { background-image: url('assets/images/backgrounds/bg-lantern-wide.jpg'); }
+            #game-container.theme-fruit    { background-image: url('assets/images/backgrounds/bg-fruit-wide.jpg'); }
+            #game-container.theme-animal   { background-image: url('assets/images/backgrounds/bg-animal-wide.jpg'); }
+            #game-container.theme-vehicle  { background-image: url('assets/images/backgrounds/bg-vehicle-wide.jpg'); }
+            #game-container.theme-machine  { background-image: url('assets/images/backgrounds/bg-machine-wide.jpg'); }
+            #game-container.theme-alphabet { background-image: url('assets/images/backgrounds/bg-alphabet-wide.jpg'); }
+        }
+
+        /* During gameplay (a theme class is present) the painted illustration already
+           contains its own tower / lanterns / scenery, so hide the old CSS scenery.
+           The home menu has no theme class, so it keeps the CSS tower + lanterns. */
+        #game-container[class*="theme-"]::before,
+        #game-container[class*="theme-"]::after {
+            display: none !important;
+        }
+        #game-container[class*="theme-"] .tower-roof,
+        #game-container[class*="theme-"] .lantern,
+        #game-container[class*="theme-"] .scene-sun,
+        #game-container[class*="theme-"] .scene-cloud,
+        #game-container[class*="theme-"] .scene-hills,
+        #game-container[class*="theme-"] .scene-fence,
+        #game-container[class*="theme-"] .scene-sign,
+        #game-container[class*="theme-"] .scene-prop {
+            display: none !important;
+        }
+
+        .scene-prop {
+            position: absolute;
+            display: none;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .theme-alphabet .scene-sign::after {
+            content: "ABC";
+            color: var(--purple);
+        }
+
+        .fruit-tree {
+            bottom: 18vh;
+            right: 7vw;
+            width: 128px;
+            height: 170px;
+            border-radius: 58% 58% 42% 42%;
+            background:
+                radial-gradient(circle at 30% 30%, #FF5D73 0 10px, transparent 11px),
+                radial-gradient(circle at 68% 36%, #FFB703 0 11px, transparent 12px),
+                radial-gradient(circle at 48% 58%, #EF476F 0 9px, transparent 10px),
+                radial-gradient(circle at 54% 40%, #4CAF50 0 62px, #2E7D32 63px);
+            box-shadow: 0 10px 0 rgba(76, 91, 42, 0.12);
+        }
+
+        .fruit-tree::after {
+            content: "";
+            position: absolute;
+            left: 51px;
+            bottom: -54px;
+            width: 26px;
+            height: 74px;
+            border-radius: 14px;
+            background: linear-gradient(90deg, #A66A3E, #C68642);
+        }
+
+        .fruit-tree.tree-small {
+            right: 20vw;
+            bottom: 22vh;
+            transform: scale(0.7);
+            opacity: 0.78;
+        }
+
+        .zoo-prop {
+            right: 7vw;
+            bottom: 14vh;
+            width: 150px;
+            height: 92px;
+            border-radius: 70px 70px 10px 10px;
+            border: 8px solid rgba(171, 111, 49, 0.8);
+            border-bottom: 0;
+            background: rgba(255, 231, 168, 0.35);
+        }
+
+        .zoo-prop::before,
+        .zoo-prop::after {
+            content: "";
+            position: absolute;
+            bottom: -24px;
+            width: 18px;
+            height: 82px;
+            border-radius: 10px;
+            background: #9B5E2E;
+        }
+
+        .zoo-prop::before { left: 24px; }
+        .zoo-prop::after { right: 24px; }
+
+        .road-prop {
+            right: -12vw;
+            bottom: 0;
+            width: 58vw;
+            height: 28vh;
+            background:
+                linear-gradient(90deg, rgba(255,255,255,0.18), transparent 30%),
+                #5C6670;
+            transform: skewX(-18deg);
+            border-left: 12px solid rgba(255,255,255,0.5);
+            box-shadow: inset 0 18px 0 rgba(255,255,255,0.12);
+        }
+
+        .road-prop::after {
+            content: "";
+            position: absolute;
+            left: 18%;
+            top: 48%;
+            width: 60%;
+            height: 8px;
+            background: repeating-linear-gradient(90deg, #FFE66D 0 32px, transparent 32px 58px);
+        }
+
+        .toast-show {
+            animation: toastPop 0.72s ease-out;
+        }
+
+        @keyframes toastPop {
+            0% { opacity: 0; scale: 0.82; }
+            18% { opacity: 1; scale: 1.08; }
+            82% { opacity: 1; scale: 1; }
+            100% { opacity: 0; scale: 0.95; }
+        }
+
+        @keyframes missionPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+        }
+
+        .item {
+            position: absolute;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            padding: 4px;
+            z-index: 10;
+            touch-action: none;
+            will-change: transform;
+            overflow: visible;
+        }
+
+        .sprite-style {
+            filter: drop-shadow(0 12px 12px rgba(48, 38, 54, 0.18));
+        }
+
+        .sprite-image {
+            width: 100%;
+            height: 100%;
+            display: block;
+            pointer-events: none;
+            background-image: var(--sprite-image);
+            background-repeat: no-repeat;
+            background-size: contain;
+            background-position: center;
+            transform-origin: center;
+            animation: spriteBreathe 1.4s ease-in-out infinite;
+        }
+
+        .sprite-balloon .sprite-image {
+            animation-name: spriteFloat;
+            animation-duration: 1.9s;
+        }
+
+        .sprite-fruit .sprite-image {
+            animation-name: spriteWiggle;
+            animation-duration: 1.55s;
+        }
+
+        .sprite-animal .sprite-image {
+            animation-name: spriteHello;
+            animation-duration: 1.75s;
+        }
+
+        .sprite-vehicle .sprite-image {
+            animation-name: spriteDrive;
+            animation-duration: 0.78s;
+        }
+
+        @keyframes spriteBreathe {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.045); }
+        }
+
+        @keyframes spriteFloat {
+            0%, 100% { transform: translateY(0) rotate(-2deg) scale(1); }
+            50% { transform: translateY(-4px) rotate(2deg) scale(1.03); }
+        }
+
+        @keyframes spriteWiggle {
+            0%, 100% { transform: rotate(-3deg) scale(1); }
+            50% { transform: rotate(3deg) scale(1.04); }
+        }
+
+        @keyframes spriteHello {
+            0%, 100% { transform: translateY(0) scale(1); }
+            45% { transform: translateY(-2px) scale(1.055); }
+            65% { transform: translateY(1px) scale(0.99); }
+        }
+
+        @keyframes spriteDrive {
+            0%, 100% { transform: translateX(-1px) rotate(-1deg); }
+            50% { transform: translateX(2px) rotate(1deg); }
+        }
+
+        .balloon-style {
+            padding: 0;
+            overflow: visible;
+            background-color: transparent !important;
+            box-shadow: none;
+        }
+
+        .balloon-body {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 50% 50% 50% 50% / 58% 58% 40% 40%;
+            background-image:
+                radial-gradient(ellipse 70% 50% at 32% 26%, rgba(255,255,255,0.62), rgba(255,255,255,0) 65%),
+                radial-gradient(ellipse 80% 60% at 50% 100%, rgba(0,0,0,0.22), transparent 70%);
+            box-shadow:
+                inset -10px -16px 30px rgba(0,0,0,0.22),
+                inset 6px 6px 16px rgba(255,255,255,0.22),
+                0 14px 22px rgba(70, 45, 78, 0.22);
+            animation: balloonFloat 2.2s ease-in-out infinite;
+        }
+
+        .balloon-body::before {
+            /* Glossy highlight on upper-left */
+            content: "";
+            position: absolute;
+            top: 10%;
+            left: 18%;
+            width: 30%;
+            height: 18%;
+            background: radial-gradient(ellipse at center, rgba(255,255,255,0.88), rgba(255,255,255,0) 70%);
+            border-radius: 50%;
+            transform: rotate(-22deg);
+            pointer-events: none;
+        }
+
+        .balloon-body::after {
+            /* Knot - small downward triangle inheriting the balloon color */
+            content: "";
+            position: absolute;
+            left: 50%;
+            bottom: -7%;
+            width: 18%;
+            height: 14%;
+            background-color: inherit;
+            transform: translateX(-50%);
+            clip-path: polygon(15% 0%, 85% 0%, 50% 100%);
+            filter: brightness(0.85);
+            pointer-events: none;
+        }
+
+        .balloon-string {
+            position: absolute;
+            left: 50%;
+            top: 100%;
+            width: 2px;
+            height: 38%;
+            background: linear-gradient(180deg, rgba(40,25,60,0.65) 0%, rgba(40,25,60,0.18) 100%);
+            transform: translateX(-50%) rotate(2deg);
+            transform-origin: top center;
+            border-radius: 2px;
+            pointer-events: none;
+        }
+
+        @keyframes balloonFloat {
+            0%, 100% { transform: translateY(0) rotate(-2deg); }
+            50%      { transform: translateY(-4px) rotate(2deg); }
+        }
+
+        /* Sky lantern (天燈): warm glowing paper-lantern body with a flickering flame. */
+        .lantern-style {
+            padding: 0;
+            overflow: visible;
+            background-color: transparent !important;
+            box-shadow: none;
+        }
+
+        .sky-lantern-body {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            /* taller paper-lantern dome, narrower at the bottom opening */
+            border-radius: 50% 50% 42% 42% / 60% 60% 40% 40%;
+            background-image:
+                radial-gradient(ellipse 62% 46% at 50% 40%, rgba(255, 248, 200, 0.85), rgba(255, 248, 200, 0) 70%),
+                linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(0, 0, 0, 0.18) 100%);
+            box-shadow:
+                0 0 26px 5px rgba(255, 170, 80, 0.55),
+                inset 0 -9px 16px rgba(120, 45, 12, 0.38),
+                inset 0 8px 13px rgba(255, 255, 255, 0.32);
+            animation: lanternGlow 1.9s ease-in-out infinite;
+        }
+
+        .sky-lantern-body::before {
+            /* top rim / cap */
+            content: "";
+            position: absolute;
+            top: -5%;
+            left: 30%;
+            width: 40%;
+            height: 9%;
+            border-radius: 50%;
+            background: rgba(140, 70, 30, 0.45);
+        }
+
+        .sky-lantern-body::after {
+            /* bottom opening glow */
+            content: "";
+            position: absolute;
+            bottom: -4%;
+            left: 32%;
+            width: 36%;
+            height: 13%;
+            border-radius: 0 0 50% 50%;
+            background: radial-gradient(ellipse at 50% 0%, rgba(255, 232, 150, 0.95), rgba(255, 140, 40, 0.45) 70%, transparent);
+        }
+
+        .sky-lantern-flame {
+            position: absolute;
+            bottom: 3%;
+            left: 50%;
+            width: 15%;
+            height: 20%;
+            transform: translateX(-50%);
+            border-radius: 50% 50% 50% 50% / 62% 62% 40% 40%;
+            background: radial-gradient(ellipse at 50% 70%, #FFF6C0, #FFB23E 60%, transparent 76%);
+            animation: lanternFlame 0.5s ease-in-out infinite alternate;
+            pointer-events: none;
+        }
+
+        @keyframes lanternGlow {
+            0%, 100% { filter: brightness(1); }
+            50%      { filter: brightness(1.13); }
+        }
+
+        @keyframes lanternFlame {
+            0%   { transform: translateX(-50%) scaleY(1); opacity: 0.9; }
+            100% { transform: translateX(-50%) scaleY(1.28); opacity: 1; }
+        }
+
+        .emoji-style {
+            font-size: 100%;
+            line-height: 1;
+            filter: drop-shadow(0px 4px 2px rgba(0,0,0,0.13));
+        }
+
+        /* Vehicle art wrapper: lets us flip horizontally without
+           clobbering the WAAPI transform on .item or the wiggle
+           animation on .sprite-image inside. */
+        .vehicle-art {
+            display: block;
+            width: 100%;
+            height: 100%;
+            position: relative;
+            text-align: center;
+            line-height: 1;
+        }
+        .vehicle-art > svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .vehicle-flip-h .vehicle-art {
+            transform: scaleX(-1);
+        }
+        .vehicle-svg-art {
+            padding: 4%;
+            filter: drop-shadow(0px 4px 4px rgba(0,0,0,0.18));
+            background: none !important;
+            box-shadow: none !important;
+        }
+
+        .fruit-half {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            background-image: var(--half-image);
+            background-repeat: no-repeat;
+            background-size: contain;
+            background-position: center;
+            filter: drop-shadow(0 6px 8px rgba(48, 38, 54, 0.25));
+            will-change: transform, opacity;
+        }
+        .fruit-half-left {
+            animation: fruitSliceLeft 0.7s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+        }
+        .fruit-half-right {
+            animation: fruitSliceRight 0.7s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+        }
+        @keyframes fruitSliceLeft {
+            0%   { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+            100% { transform: translate(-90px, 110px) rotate(-45deg); opacity: 0; }
+        }
+        @keyframes fruitSliceRight {
+            0%   { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+            100% { transform: translate(90px, 110px) rotate(45deg); opacity: 0; }
+        }
+        .slice-trail {
+            position: absolute;
+            pointer-events: none;
+            z-index: 35;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(255,213,165,0.7) 40%, rgba(255,213,165,0) 70%);
+            animation: sliceTrailFade 0.42s ease-out forwards;
+            mix-blend-mode: screen;
+        }
+        @keyframes sliceTrailFade {
+            0%   { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(0.4); }
+        }
+
+        .letter-style {
+            flex-direction: column;
+            gap: 4px;
+            background: transparent !important;
+            border: none;
+            box-shadow: none;
+            overflow: visible;
+            text-align: center;
+            font-family: "Arial Rounded MT Bold", "Segoe UI", system-ui, sans-serif;
+            font-weight: 900;
+            line-height: 1;
+        }
+
+        /* Big chunky 3D extruded toy letter. --letter-face / --letter-edge are set
+           per-letter in applyLetterItem so A–Z look like a rainbow set of toy blocks. */
+        .letter-symbol {
+            display: block;
+            line-height: 0.9;
+            color: var(--letter-face, #FFD93D);
+            -webkit-text-stroke: 1px rgba(255, 255, 255, 0.6);
+            text-shadow:
+                1px 1px 0 var(--letter-edge, #B8860B),
+                2px 2px 0 var(--letter-edge, #B8860B),
+                3px 3px 0 var(--letter-edge, #B8860B),
+                4px 4px 0 var(--letter-edge, #B8860B),
+                5px 5px 0 var(--letter-edge, #B8860B),
+                6px 8px 7px rgba(40, 20, 60, 0.4);
+            transform-origin: 50% 78%;
+            animation: letterWobble 1.5s ease-in-out infinite;
+            will-change: transform;
+        }
+
+        @keyframes letterWobble {
+            0%   { transform: rotate(-8deg) scale(0.97); }
+            50%  { transform: rotate(8deg)  scale(1.06); }
+            100% { transform: rotate(-8deg) scale(0.97); }
+        }
+
+        .letter-word {
+            display: inline-block;
+            max-width: 150%;
+            padding: 2px 9px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.94);
+            color: var(--pink);
+            font-size: 0.30em;
+            line-height: 1.1;
+            font-weight: 800;
+            white-space: nowrap;
+            text-transform: lowercase;
+            box-shadow: 0 2px 5px rgba(60, 40, 80, 0.22);
+        }
+
+        .mission-target-letter {
+            min-width: 34px;
+            height: 34px;
+            padding: 0 8px;
+            display: inline-grid;
+            place-items: center;
+            border-radius: 10px;
+            background: #FFF4B8;
+            color: var(--purple);
+            box-shadow: inset 0 -3px 0 rgba(123, 44, 191, 0.12);
+            font-weight: 900;
+            animation: missionPulse 1.45s ease-in-out infinite;
+        }
+
+        .pop-effect {
+            position: absolute;
+            pointer-events: none;
+            animation: popAnim 0.42s ease-out forwards;
+            font-size: 2rem;
+            font-weight: 900;
+            color: var(--rose);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-shadow: 2px 2px 0 #FFF;
+            z-index: 20;
+        }
+
+        @keyframes popAnim {
+            0% { transform: scale(0.5); opacity: 1; }
+            50% { transform: scale(1.5); opacity: 0.8; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+
+        .miss-fruit {
+            animation: squash 0.5s forwards;
+            filter: grayscale(0.5);
+            opacity: 0.7;
+        }
+
+        @keyframes squash {
+            0% { transform: scale(1, 1); }
+            50% { transform: scale(1.5, 0.5) translateY(10px); }
+            100% { transform: scale(2, 0.1) translateY(20px); opacity: 0; }
+        }
+
+        .miss-animal {
+            animation: hideInBush 0.5s forwards;
+        }
+
+        @keyframes hideInBush {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(20px) scale(0.8); opacity: 0; }
+        }
+
+        .miss-balloon {
+            animation: floatAway 0.8s forwards;
+        }
+
+        @keyframes floatAway {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-50px); opacity: 0; }
+        }
+
+        .miss-alphabet {
+            animation: letterFade 0.5s forwards;
+        }
+
+        @keyframes letterFade {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(16px) scale(0.82); opacity: 0; }
+        }
+
+        .miss-vehicle {
+            animation: driveOff 0.6s forwards;
+        }
+
+        @keyframes driveOff {
+            0% { transform: translateX(0); opacity: 1; }
+            100% { transform: translateX(100px) scale(0.5); opacity: 0; }
+        }
+
+        .item.crashed {
+            animation: crashShake 0.55s ease-out forwards;
+            filter: brightness(1.5) drop-shadow(0 0 14px #FF3030);
+            z-index: 30;
+        }
+
+        @keyframes crashShake {
+            0%   { transform: scale(1) rotate(0deg); }
+            15%  { transform: scale(1.18) rotate(-12deg); }
+            30%  { transform: scale(1.05) rotate(10deg); }
+            55%  { transform: scale(1.25) rotate(-6deg); opacity: 0.9; }
+            100% { transform: scale(0.45) rotate(20deg); opacity: 0; }
+        }
+
+        .crash-burst {
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            display: grid;
+            place-items: center;
+            font-size: 100px;
+            pointer-events: none;
+            z-index: 40;
+            animation: crashBurst 0.85s ease-out forwards;
+            text-shadow: 0 0 30px #FFB300, 0 0 60px #FF4500;
+        }
+
+        @keyframes crashBurst {
+            0%   { transform: scale(0.3); opacity: 0; }
+            25%  { transform: scale(1.4); opacity: 1; }
+            70%  { transform: scale(1.8); opacity: 0.85; }
+            100% { transform: scale(2.4); opacity: 0; }
+        }
+
+        .screen-shake {
+            animation: screenShake 0.55s ease-in-out;
+        }
+
+        @keyframes screenShake {
+            0%, 100% { transform: translate(0, 0); }
+            15% { transform: translate(-8px, 4px); }
+            30% { transform: translate(7px, -6px); }
+            45% { transform: translate(-5px, 6px); }
+            60% { transform: translate(6px, -3px); }
+            80% { transform: translate(-3px, 2px); }
+        }
+
+        .primary-btn {
+            min-width: 128px;
+            min-height: 48px;
+            padding: 10px 18px;
+            border: 3px solid var(--rose);
+            border-radius: 16px;
+            color: var(--pink);
+            font-weight: 900;
+        }
+
+        .summary-score {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(64px, 1fr));
+            gap: 8px;
+            width: min(94vw, 460px);
+            margin: 10px 0 20px;
+        }
+
+        .summary-score div {
+            border-radius: 16px;
+            background: rgba(255,255,255,0.92);
+            padding: 12px 8px;
+            box-shadow: 0 8px 18px rgba(107, 54, 114, 0.12);
+        }
+
+        .summary-score strong {
+            display: block;
+            color: var(--pink);
+            font-size: 1.55rem;
+        }
+
+        .summary-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        @media (max-width: 620px) {
+            #menu-screen {
+                justify-content: flex-start;
+                overflow-y: auto;
+                padding: calc(10px + var(--safe-top)) calc(16px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(16px + var(--safe-left));
+            }
+
+            h1 {
+                margin-top: 10px;
+                font-size: 1.8rem;
+            }
+
+            .subtitle {
+                font-size: 0.88rem;
+                margin-bottom: 10px;
+            }
+
+            .options-container {
+                width: 100%;
+                grid-template-columns: repeat(2, minmax(118px, 1fr));
+                gap: 10px;
+            }
+
+            .play-actions {
+                width: 100%;
+                grid-template-columns: 1fr;
+                gap: 6px;
+                margin-bottom: 8px;
+            }
+
+            .adventure-btn {
+                min-height: 42px;
+                font-size: 0.96rem;
+                box-shadow: 0 4px 0 #B52C74, 0 10px 18px rgba(107, 54, 114, 0.12);
+            }
+
+            .challenge-hint {
+                min-height: 30px;
+                padding: 4px 8px;
+                font-size: 0.78rem;
+            }
+
+            .option-btn {
+                min-height: 78px;
+                border-radius: 15px;
+                box-shadow: 0 4px 0 #D23A78, 0 10px 18px rgba(107, 54, 114, 0.12);
+            }
+
+            .option-icon {
+                font-size: 2rem;
+                margin-bottom: 4px;
+            }
+
+            .option-text {
+                font-size: 0.94rem;
+            }
+
+            .settings-panel {
+                width: 100%;
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+                margin-top: 10px;
+            }
+
+            .toggle-line {
+                padding: 5px 8px;
+                flex-direction: column;
+                align-items: stretch;
+                justify-content: center;
+                gap: 5px;
+            }
+
+            .toggle-btn {
+                width: 100%;
+                min-width: 0;
+            }
+
+            .guide-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .guide-dialog {
+                padding: 18px;
+            }
+
+            .segmented {
+                gap: 5px;
+            }
+
+            .seg-btn {
+                min-height: 34px;
+                border-radius: 12px;
+                font-size: 0.88rem;
+                box-shadow: 0 3px 0 rgba(210, 58, 120, 0.6);
+            }
+
+            .setting-label {
+                font-size: 0.82rem;
+            }
+
+            .menu-panels {
+                width: 100%;
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+                margin-top: 8px;
+            }
+
+            .shop-panel {
+                grid-column: 1 / -1;
+            }
+
+            .mini-panel {
+                min-height: 58px;
+                padding: 8px;
+                border-radius: 14px;
+            }
+
+            .mini-panel-title {
+                margin-bottom: 5px;
+                font-size: 0.88rem;
+            }
+
+            .badge-row,
+            .leaderboard-list,
+            .shop-grid {
+                gap: 5px;
+            }
+
+            .badge-pill,
+            .leader-pill,
+            .shop-card {
+                padding: 5px 7px;
+                border-radius: 11px;
+                font-size: 0.76rem;
+            }
+
+            .shop-card {
+                flex: 1 1 98px;
+            }
+
+            .shop-card small {
+                display: none;
+            }
+
+            .shop-card button {
+                min-height: 28px;
+                font-size: 0.78rem;
+                border-radius: 10px;
+            }
+
+            .summary-score {
+                grid-template-columns: repeat(2, minmax(72px, 1fr));
+            }
+
+            .fruit-tree {
+                right: -3vw;
+                transform: scale(0.82);
+            }
+
+            .fruit-tree.tree-small {
+                right: 24vw;
+                transform: scale(0.55);
+            }
+
+            .zoo-prop {
+                right: 3vw;
+                transform: scale(0.82);
+            }
+
+            .road-prop {
+                width: 70vw;
+            }
+
+            #hud {
+                align-items: flex-start;
+                gap: 8px;
+            }
+
+            #stats-board {
+                max-width: calc(100vw - 118px);
+                gap: 5px;
+                padding: 6px;
+            }
+
+            #control-board {
+                display: grid;
+                grid-template-columns: repeat(3, 34px);
+                gap: 6px;
+            }
+
+            .tool-btn {
+                width: 34px;
+                height: 34px;
+                border-radius: 11px;
+                font-size: 1rem;
+            }
+
+            .stat-item {
+                min-width: 47px;
+                padding: 5px 6px;
+                font-size: 0.82rem;
+            }
+
+            .mission-stat {
+                min-width: 80px;
+            }
+
+            .mission-target-icon {
+                width: 28px;
+                height: 28px;
+            }
+
+            .mission-target-letter {
+                min-width: 28px;
+                height: 28px;
+                padding: 0 7px;
+            }
+
+            .mission-count {
+                min-width: 24px;
+            }
+
+            .stat-label {
+                display: none;
+            }
+
+            #stats-board.age-toddler .challenge-stat {
+                display: none;
+            }
+        }
+
+        @media (min-width: 621px) and (max-width: 980px) {
+            #menu-screen {
+                justify-content: flex-start;
+                overflow-y: auto;
+                padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
+            }
+
+            .options-container,
+            .play-actions,
+            .settings-panel,
+            .menu-panels {
+                width: min(94vw, 820px);
+            }
+
+            .option-btn {
+                min-height: 82px;
+            }
+
+            .menu-panels {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .shop-panel {
+                grid-column: 1 / -1;
+            }
+        }
+
+        @media (max-height: 740px) and (min-width: 621px) {
+            h1 {
+                font-size: 2rem;
+                margin-bottom: 4px;
+            }
+
+            .subtitle {
+                margin-bottom: 8px;
+            }
+
+            .option-btn {
+                min-height: 72px;
+            }
+
+            .option-icon {
+                font-size: 2rem;
+                margin-bottom: 3px;
+            }
+
+            .seg-btn,
+            .toggle-btn {
+                min-height: 32px;
+            }
+
+            .toggle-line {
+                min-height: 48px;
+                padding: 5px 8px;
+            }
+
+            .guide-section p,
+            .guide-section li {
+                font-size: 0.9rem;
+            }
+
+            .mini-panel {
+                min-height: 58px;
+                padding: 8px;
+            }
+
+            .shop-card small {
+                display: none;
+            }
+        }
+
+        #stats-board.age-toddler .challenge-stat {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <audio id="menu-music" src="assets/audio/the-glade-at-dawn.mp3" loop preload="auto" playsinline></audio>
+        <audio id="bg-music" src="assets/audio/where-the-sunbeams-hide.mp3" loop preload="auto" playsinline></audio>
+        <audio id="abc-music" src="assets/audio/abc-song.mp3" loop preload="auto" playsinline></audio>
+        <div class="scene-sun" aria-hidden="true"></div>
+        <div class="scene-cloud cloud-a" aria-hidden="true"></div>
+        <div class="scene-cloud cloud-b" aria-hidden="true"></div>
+        <div class="scene-hills" aria-hidden="true"></div>
+        <div class="scene-fence" aria-hidden="true"></div>
+        <div class="scene-sign" aria-hidden="true"></div>
+        <div class="tower-roof" aria-hidden="true"></div>
+        <div class="lantern" aria-hidden="true"></div>
+        <div class="lantern" aria-hidden="true"></div>
+        <div class="lantern" aria-hidden="true"></div>
+        <div class="scene-prop fruit-tree" aria-hidden="true"></div>
+        <div class="scene-prop fruit-tree tree-small" aria-hidden="true"></div>
+        <div class="scene-prop zoo-prop" aria-hidden="true"></div>
+        <div class="scene-prop road-prop" aria-hidden="true"></div>
+
+        <div id="menu-screen">
+            <a href="../../" data-world-home hidden>返回遊戲世界</a>
+            <h1>樂佩的魔法世界</h1>
+            <p class="subtitle">闖過十級冒險，或選一個模式挑戰！</p>
+            <div class="play-actions">
+                <button class="adventure-btn" id="adventure-start-btn">✨ 冒險闖關</button>
+                <div class="challenge-hint">限時挑戰：選下方模式開始</div>
+            </div>
+            <div class="options-container">
+                <button class="option-btn" data-mode="balloon">
+                    <span class="option-icon">🎈</span>
+                    <span class="option-text">氣球</span>
+                </button>
+                <button class="option-btn" data-mode="lantern">
+                    <span class="option-icon">🏮</span>
+                    <span class="option-text">天燈</span>
+                </button>
+                <button class="option-btn" data-mode="fruit">
+                    <span class="option-icon">🍎</span>
+                    <span class="option-text">水果</span>
+                </button>
+                <button class="option-btn" data-mode="animal">
+                    <span class="option-icon">🦁</span>
+                    <span class="option-text">動物園</span>
+                </button>
+                <button class="option-btn" data-mode="vehicle">
+                    <span class="option-icon">🚂</span>
+                    <span class="option-text">車車</span>
+                </button>
+                <button class="option-btn" data-mode="machine">
+                    <span class="option-icon">🚜</span>
+                    <span class="option-text">工程車</span>
+                </button>
+                <button class="option-btn" data-mode="alphabet">
+                    <span class="option-icon">ABC</span>
+                    <span class="option-text">英文字母</span>
+                </button>
+            </div>
+            <div class="settings-panel" aria-label="遊戲設定">
+                <div class="setting-row">
+                    <div class="setting-label">難度</div>
+                    <div class="segmented" role="group" aria-label="難度">
+                        <button class="seg-btn difficulty-btn" data-difficulty="easy">輕鬆</button>
+                        <button class="seg-btn difficulty-btn active" data-difficulty="normal">標準</button>
+                        <button class="seg-btn difficulty-btn" data-difficulty="hard">挑戰</button>
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <div class="setting-label">年齡模式</div>
+                    <div class="segmented age-segmented" role="group" aria-label="年齡模式">
+                        <button class="seg-btn age-btn active" data-age="toddler">幼兒</button>
+                        <button class="seg-btn age-btn" data-age="child">大童</button>
+                    </div>
+                </div>
+                <div class="toggle-line">
+                    <span class="setting-label">背景音樂</span>
+                    <button class="toggle-btn" id="music-menu-btn" aria-label="背景音樂">音樂 開</button>
+                </div>
+                <div class="toggle-line">
+                    <span class="setting-label">模式說明</span>
+                    <button class="toggle-btn info-btn" id="guide-btn" aria-label="開啟模式說明" aria-haspopup="dialog" aria-expanded="false">說明</button>
+                </div>
+            </div>
+            <div class="audio-panel" aria-label="音量設定">
+                <div class="audio-row">
+                    <span class="audio-icon" aria-hidden="true">🎵</span>
+                    <span class="audio-label">背景音樂</span>
+                    <input type="range" id="music-volume" min="0" max="100" step="1" value="45" aria-label="背景音樂音量">
+                    <span class="audio-value" id="music-volume-value">45</span>
+                </div>
+                <div class="audio-row">
+                    <span class="audio-icon" aria-hidden="true">🔊</span>
+                    <span class="audio-label">物件音效</span>
+                    <input type="range" id="sfx-volume" min="0" max="100" step="1" value="85" aria-label="物件音效音量（動物叫聲、車輛、爆破）">
+                    <span class="audio-value" id="sfx-volume-value">85</span>
+                    <button class="audio-test-btn" id="sfx-test-btn" type="button" aria-label="試聽物件音效">試聽</button>
+                </div>
+                <div class="audio-row">
+                    <span class="audio-icon" aria-hidden="true">🔤</span>
+                    <span class="audio-label">英文發音</span>
+                    <input type="range" id="voice-volume" min="0" max="100" step="1" value="85" aria-label="英文發音音量">
+                    <span class="audio-value" id="voice-volume-value">85</span>
+                    <button class="audio-test-btn" id="voice-test-btn" type="button" aria-label="試聽英文字母 A Apple">試聽</button>
+                </div>
+            </div>
+            <div class="menu-panels">
+                <div class="mini-panel">
+                    <div class="mini-panel-title">獎章</div>
+                    <div class="badge-row" id="badge-row"></div>
+                    <div class="coin-line">魔法幣 <span id="coin-val">0</span></div>
+                </div>
+                <div class="mini-panel">
+                    <div class="mini-panel-title">排行榜</div>
+                    <div class="leaderboard-list" id="leaderboard-list"></div>
+                </div>
+                <div class="mini-panel shop-panel">
+                    <div class="mini-panel-title">輔助道具</div>
+                    <div class="shop-grid" id="shop-grid"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="hud">
+            <div id="stats-board">
+                <div class="stat-item" style="color:#4CAF50;">
+                    <span>⭐</span>
+                    <span class="stat-label">星星</span>
+                    <span id="score-val">0</span>
+                </div>
+                <div class="stat-item challenge-stat" style="color:#7B2CBF;">
+                    <span>⏱️</span>
+                    <span class="stat-label">時間</span>
+                    <span id="time-val">30</span>
+                </div>
+                <div class="stat-item challenge-stat" style="color:#FF9800;">
+                    <span>🔥</span>
+                    <span class="stat-label">連擊</span>
+                    <span id="combo-val">0</span>
+                </div>
+                <div class="stat-item challenge-stat" style="color:#2196F3;">
+                    <span>✨</span>
+                    <span class="stat-label">關卡</span>
+                    <span id="level-val">1</span>
+                </div>
+                <div class="stat-item challenge-stat" style="color:#FF5722;">
+                    <span>💨</span>
+                    <span class="stat-label">飄走</span>
+                    <span id="miss-val">0</span>
+                </div>
+                <div class="stat-item mission-stat" style="color:#0C7C59;">
+                    <span>🎯</span>
+                    <span id="mission-val">-</span>
+                </div>
+            </div>
+            <div id="control-board">
+                <button class="tool-btn" id="pause-btn" title="暫停" aria-label="暫停">⏸️</button>
+                <button class="tool-btn" id="restart-btn" title="重新開始" aria-label="重新開始">🔄</button>
+                <button class="tool-btn" id="music-btn" title="背景音樂" aria-label="背景音樂">🎵</button>
+                <button class="tool-btn" id="mute-btn" title="靜音" aria-label="靜音">🔊</button>
+                <button class="tool-btn" id="back-btn" title="回選單" aria-label="回選單">🏠</button>
+            </div>
+        </div>
+
+        <div id="combo-toast"></div>
+        <div id="encourage-toast"></div>
+        <div id="mission-toast"></div>
+
+        <div id="pause-overlay">
+            <h2>魔法暫停中</h2>
+            <p class="subtitle">休息一下，再繼續收集星星。</p>
+            <div class="audio-panel" aria-label="暫停音量設定">
+                <div class="audio-row">
+                    <span class="audio-icon" aria-hidden="true">🎵</span>
+                    <span class="audio-label">背景音樂</span>
+                    <input type="range" id="pause-music-volume" min="0" max="100" step="1" value="45" aria-label="背景音樂音量">
+                    <span class="audio-value" id="pause-music-volume-value">45</span>
+                </div>
+                <div class="audio-row">
+                    <span class="audio-icon" aria-hidden="true">🔊</span>
+                    <span class="audio-label">物件音效</span>
+                    <input type="range" id="pause-sfx-volume" min="0" max="100" step="1" value="85" aria-label="物件音效音量">
+                    <span class="audio-value" id="pause-sfx-volume-value">85</span>
+                </div>
+                <div class="audio-row">
+                    <span class="audio-icon" aria-hidden="true">🔤</span>
+                    <span class="audio-label">英文發音</span>
+                    <input type="range" id="pause-voice-volume" min="0" max="100" step="1" value="85" aria-label="英文發音音量">
+                    <span class="audio-value" id="pause-voice-volume-value">85</span>
+                </div>
+            </div>
+            <div class="summary-actions">
+                <button class="primary-btn" id="resume-btn">繼續</button>
+                <button class="primary-btn" id="pause-restart-btn">重玩</button>
+            </div>
+        </div>
+
+        <div id="summary-screen">
+            <h2 id="summary-title">挑戰完成！</h2>
+            <p class="subtitle" id="summary-message">魔法光收集得很漂亮。</p>
+            <div class="summary-score">
+                <div><span>星星</span><strong id="final-score">0</strong></div>
+                <div><span>最高連擊</span><strong id="final-combo">0</strong></div>
+                <div><span>到達關卡</span><strong id="final-level">1</strong></div>
+                <div><span>沒點到</span><strong id="final-missed">0</strong></div>
+                <div><span>魔法幣</span><strong id="final-coins">0</strong></div>
+            </div>
+            <div class="summary-actions">
+                <button class="primary-btn" id="summary-restart-btn">再玩一次</button>
+                <button class="primary-btn" id="summary-menu-btn">換模式</button>
+            </div>
+        </div>
+
+        <div id="guide-modal" aria-hidden="true">
+            <div class="guide-dialog" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+                <button class="tool-btn guide-close" id="guide-close-btn" title="關閉說明" aria-label="關閉說明">✕</button>
+                <h2 id="guide-title">難度與年齡模式</h2>
+                <p class="subtitle">兩個選項可以搭配使用：難度調整挑戰強度，年齡模式調整玩法友善程度。</p>
+                <div class="guide-grid">
+                    <section class="guide-section">
+                        <h3>難度</h3>
+                        <ul>
+                            <li>所有難度都跑 <strong>8 分鐘</strong>，每分鐘速度與掉落數量加快 1.25 倍。</li>
+                            <li>輕鬆：基礎物件較慢。</li>
+                            <li>標準：基礎速度。</li>
+                            <li>挑戰：基礎物件較快、後期更瘋狂。</li>
+                        </ul>
+                    </section>
+                    <section class="guide-section">
+                        <h3>年齡模式</h3>
+                        <ul>
+                            <li>幼兒：8 分鐘，任務 3 個，關閉連擊。</li>
+                            <li>大童：8 分鐘，任務 5 個，開啟連擊。</li>
+                            <li>幼兒 HUD 會保留星星與任務，隱藏時間、連擊、關卡、飄走。</li>
+                            <li>英文字母：A-Z 掉落，點擊後播放對應英文單字發音。</li>
+                            <li>結算畫面會列出整局沒點到的物件數量。</li>
+                        </ul>
+                    </section>
+                </div>
+                <p class="guide-note">冒險模式沒有倒數，難度與年齡仍會影響速度和每關目標數。</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const GAME_DURATION = 480; // 8 minutes
+        const MINUTE_SECONDS = 60;
+        const INITIAL_SPAWN_MS = 1450;
+        const MIN_SPAWN_MS = 100; // floor so high minute-levels stay playable
+        const INITIAL_FALL_MIN = 4300;
+        const INITIAL_FALL_MAX = 6800;
+        const MIN_FALL_MS = 800;
+        const COMBO_WINDOW_MS = 1250;
+
+        const difficultyData = {
+            easy: {
+                label: '輕鬆',
+                duration: GAME_DURATION,
+                spawnMultiplier: 1.24,
+                fallMultiplier: 1.22,
+                levelStep: 12,
+                levelRamp: 0.82
+            },
+            normal: {
+                label: '標準',
+                duration: GAME_DURATION,
+                spawnMultiplier: 1,
+                fallMultiplier: 1,
+                levelStep: 10,
+                levelRamp: 1
+            },
+            hard: {
+                label: '挑戰',
+                duration: GAME_DURATION,
+                spawnMultiplier: 0.78,
+                fallMultiplier: 0.82,
+                levelStep: 8,
+                levelRamp: 1.18
+            }
+        };
+
+        const ageData = {
+            toddler: {
+                label: '幼兒',
+                duration: GAME_DURATION,
+                spawnMultiplier: 1.55,
+                fallMultiplier: 1.42,
+                missionGoal: 3,
+                comboEnabled: false,
+                challengeHud: false
+            },
+            child: {
+                label: '大童',
+                duration: GAME_DURATION,
+                spawnMultiplier: 1,
+                fallMultiplier: 1,
+                missionGoal: 5,
+                comboEnabled: true,
+                challengeHud: true
+            }
+        };
+
+        const medalData = [
+            { id: 'lantern', icon: '🏮', label: '天燈', threshold: 10 },
+            { id: 'crown', icon: '👑', label: '皇冠', threshold: 30 },
+            { id: 'tower', icon: '🏰', label: '魔法塔', threshold: 50 }
+        ];
+
+        const shopItems = [
+            { id: 'slow', icon: '🪄', label: '慢慢粉', price: 8, description: '下一局更慢' },
+            { id: 'magnet', icon: '🧲', label: '星星磁鐵', price: 12, description: '前 10 次多 1 星' },
+            { id: 'crown', icon: '👑', label: '幸運皇冠', price: 18, description: '開局加 5 星' }
+        ];
+
+        const STORAGE_KEY = 'rapunzelMagicWorldV23';
+        const colorLabels = {
+            '#FF6B6B': '紅氣球',
+            '#54A0FF': '藍氣球',
+            '#FF9FF3': '紫氣球',
+            '#FFD93D': '黃氣球',
+            '#6BCB77': '綠氣球',
+            '#FF8C42': '橘氣球',
+            '#FF6FA8': '粉紅氣球',
+            '#8B5A2B': '咖啡氣球',
+            '#2C3E50': '黑氣球',
+            '#F0F0F5': '白氣球'
+        };
+
+        const colorEnglishNames = {
+            '#FF6B6B': 'red',
+            '#54A0FF': 'blue',
+            '#FF9FF3': 'purple',
+            '#FFD93D': 'yellow',
+            '#6BCB77': 'green',
+            '#FF8C42': 'orange',
+            '#FF6FA8': 'pink',
+            '#8B5A2B': 'brown',
+            '#2C3E50': 'black',
+            '#F0F0F5': 'white'
+        };
+
+        const alphabetItems = [
+            { letter: 'A', word: 'apple' },
+            { letter: 'B', word: 'banana' },
+            { letter: 'C', word: 'cat' },
+            { letter: 'D', word: 'dog' },
+            { letter: 'E', word: 'elephant' },
+            { letter: 'F', word: 'fish' },
+            { letter: 'G', word: 'grapes' },
+            { letter: 'H', word: 'house' },
+            { letter: 'I', word: 'ice cream' },
+            { letter: 'J', word: 'juice' },
+            { letter: 'K', word: 'kite' },
+            { letter: 'L', word: 'lion' },
+            { letter: 'M', word: 'moon' },
+            { letter: 'N', word: 'nest' },
+            { letter: 'O', word: 'orange' },
+            { letter: 'P', word: 'princess' },
+            { letter: 'Q', word: 'queen' },
+            { letter: 'R', word: 'rocket' },
+            { letter: 'S', word: 'star' },
+            { letter: 'T', word: 'train' },
+            { letter: 'U', word: 'umbrella' },
+            { letter: 'V', word: 'violin' },
+            { letter: 'W', word: 'whale' },
+            { letter: 'X', word: 'xylophone' },
+            { letter: 'Y', word: 'yellow' },
+            { letter: 'Z', word: 'zebra' }
+        ];
+
+        const fruitEnglishNames = {
+            '🍎': 'apple',
+            '🍌': 'banana',
+            '🍇': 'grapes',
+            '🍓': 'strawberry',
+            '🍊': 'orange',
+            '🍉': 'watermelon',
+            '🍍': 'pineapple',
+            '🍑': 'peach',
+            '🍒': 'cherry',
+            '🍐': 'pear'
+        };
+
+        // Custom right-facing vehicle artwork used in place of platform
+        // emoji that look diagonal (e.g. ✈️ flying up-right on Apple) or
+        // inconsistent across systems. Each SVG is drawn facing RIGHT;
+        // the .vehicle-flip-h class mirrors it for left-going vehicles.
+        const vehicleArt = {
+            plane: `
+                <svg viewBox="0 0 140 70" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="planeBody" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#FDFEFE"/>
+                            <stop offset="55%" stop-color="#E8EDF3"/>
+                            <stop offset="100%" stop-color="#B9C4D2"/>
+                        </linearGradient>
+                        <linearGradient id="planeAccent" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#F76C6C"/>
+                            <stop offset="100%" stop-color="#C0392B"/>
+                        </linearGradient>
+                    </defs>
+                    <!-- Vertical tail fin (back) -->
+                    <polygon points="14,38 26,12 34,38" fill="url(#planeAccent)" stroke="#7B241C" stroke-width="1.4" stroke-linejoin="round"/>
+                    <!-- Lower wing (front of body, drooping) -->
+                    <polygon points="54,38 76,60 64,60 44,38" fill="url(#planeAccent)" stroke="#7B241C" stroke-width="1.4" stroke-linejoin="round"/>
+                    <!-- Upper wing (back of body) -->
+                    <polygon points="54,38 76,18 64,18 44,38" fill="#F1948A" stroke="#7B241C" stroke-width="1.2" stroke-linejoin="round"/>
+                    <!-- Fuselage -->
+                    <ellipse cx="68" cy="38" rx="56" ry="10" fill="url(#planeBody)" stroke="#7F8C8D" stroke-width="1.5"/>
+                    <!-- Cabin windows -->
+                    <circle cx="48" cy="38" r="2.2" fill="#3498DB" stroke="#1F618D" stroke-width="0.6"/>
+                    <circle cx="58" cy="38" r="2.2" fill="#3498DB" stroke="#1F618D" stroke-width="0.6"/>
+                    <circle cx="68" cy="38" r="2.2" fill="#3498DB" stroke="#1F618D" stroke-width="0.6"/>
+                    <circle cx="78" cy="38" r="2.2" fill="#3498DB" stroke="#1F618D" stroke-width="0.6"/>
+                    <circle cx="88" cy="38" r="2.2" fill="#3498DB" stroke="#1F618D" stroke-width="0.6"/>
+                    <circle cx="98" cy="38" r="2.2" fill="#3498DB" stroke="#1F618D" stroke-width="0.6"/>
+                    <!-- Cockpit window -->
+                    <path d="M108,32 Q118,32 120,38 Q118,44 108,44 Z" fill="#5DADE2" stroke="#1F618D" stroke-width="1"/>
+                    <!-- Nose cone -->
+                    <ellipse cx="122" cy="38" rx="4" ry="5" fill="#7F8C8D" stroke="#566573" stroke-width="1"/>
+                </svg>
+            `,
+            helicopter: `
+                <svg viewBox="0 0 150 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="heliBody" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#F7B731"/>
+                            <stop offset="100%" stop-color="#D68910"/>
+                        </linearGradient>
+                    </defs>
+                    <!-- Main rotor blur -->
+                    <ellipse cx="60" cy="10" rx="58" ry="3" fill="#34495E" opacity="0.55"/>
+                    <line x1="2" y1="10" x2="118" y2="10" stroke="#1B2631" stroke-width="2" opacity="0.7"/>
+                    <!-- Rotor mast -->
+                    <rect x="57" y="12" width="6" height="12" rx="1" fill="#566573"/>
+                    <!-- Tail boom -->
+                    <polygon points="90,46 138,36 138,52 90,50" fill="url(#heliBody)" stroke="#9C640C" stroke-width="1.4"/>
+                    <!-- Tail vertical fin -->
+                    <polygon points="128,36 140,28 144,40 130,42" fill="url(#heliBody)" stroke="#9C640C" stroke-width="1.2"/>
+                    <!-- Tail rotor -->
+                    <circle cx="138" cy="44" r="2.5" fill="#1B2631"/>
+                    <line x1="130" y1="44" x2="146" y2="44" stroke="#1B2631" stroke-width="2"/>
+                    <line x1="138" y1="36" x2="138" y2="52" stroke="#1B2631" stroke-width="2"/>
+                    <!-- Body -->
+                    <ellipse cx="55" cy="44" rx="38" ry="16" fill="url(#heliBody)" stroke="#9C640C" stroke-width="1.5"/>
+                    <!-- Cockpit window (bubble) -->
+                    <path d="M30,38 Q30,26 50,26 L72,26 Q88,28 90,46 L30,46 Z" fill="#85C1E9" opacity="0.85" stroke="#1F618D" stroke-width="1.2"/>
+                    <!-- Window pane line -->
+                    <line x1="60" y1="26" x2="60" y2="46" stroke="#1F618D" stroke-width="0.8" opacity="0.6"/>
+                    <!-- Landing skid -->
+                    <line x1="28" y1="66" x2="86" y2="66" stroke="#1B2631" stroke-width="3" stroke-linecap="round"/>
+                    <line x1="36" y1="60" x2="36" y2="66" stroke="#1B2631" stroke-width="2"/>
+                    <line x1="78" y1="60" x2="78" y2="66" stroke="#1B2631" stroke-width="2"/>
+                </svg>
+            `
+        };
+
+        const spriteAssets = {
+            '#FF6B6B': { file: 'assets/images/items/balloon-red.png', group: 'balloon', label: '紅氣球' },
+            '#54A0FF': { file: 'assets/images/items/balloon-blue.png', group: 'balloon', label: '藍氣球' },
+            '#FF9FF3': { file: 'assets/images/items/balloon-purple.png', group: 'balloon', label: '紫氣球' },
+            '🍎': { file: 'assets/images/items/fruit-apple.png',      group: 'fruit', label: '蘋果' },
+            '🍌': { file: 'assets/images/items/fruit-banana.png',     group: 'fruit', label: '香蕉' },
+            '🍇': { file: 'assets/images/items/fruit-grapes.png',     group: 'fruit', label: '葡萄' },
+            '🍓': { file: 'assets/images/items/fruit-strawberry.png', group: 'fruit', label: '草莓' },
+            '🍊': { file: 'assets/images/items/fruit-orange.png',     group: 'fruit', label: '柳橙' },
+            '🍉': { file: 'assets/images/items/fruit-watermelon.png', group: 'fruit', label: '西瓜' },
+            '🍍': { file: 'assets/images/items/fruit-pineapple.png',  group: 'fruit', label: '鳳梨' },
+            '🍑': { file: 'assets/images/items/fruit-peach.png',      group: 'fruit', label: '桃子' },
+            '🍒': { file: 'assets/images/items/fruit-cherry.png',     group: 'fruit', label: '櫻桃' },
+            '🍐': { file: 'assets/images/items/fruit-pear.png',       group: 'fruit', label: '梨子' },
+            '🦁': { file: 'assets/images/items/animal-lion.png',     group: 'animal', label: '獅子' },
+            '🐶': { file: 'assets/images/items/animal-dog.png',      group: 'animal', label: '小狗' },
+            '🐱': { file: 'assets/images/items/animal-cat.png',      group: 'animal', label: '小貓' },
+            '🐘': { file: 'assets/images/items/animal-elephant.png', group: 'animal', label: '大象' },
+            '🐮': { file: 'assets/images/items/animal-cow.png',      group: 'animal', label: '小牛' },
+            '🐑': { file: 'assets/images/items/animal-sheep.png',    group: 'animal', label: '綿羊' },
+            '🐵': { file: 'assets/images/items/animal-monkey.png',   group: 'animal', label: '猴子' },
+            '🐸': { file: 'assets/images/items/animal-frog.png',     group: 'animal', label: '青蛙' },
+            '🦆': { file: 'assets/images/items/animal-duck.png',     group: 'animal', label: '鴨子' },
+            '🐷': { file: 'assets/images/items/animal-pig.png',      group: 'animal', label: '小豬' },
+            '🚗': { file: 'assets/images/items/vehicle-car.png',        group: 'vehicle', label: '小汽車' },
+            '🚌': { file: 'assets/images/items/vehicle-bus.png',        group: 'vehicle', label: '校車'   },
+            '🚂': { file: 'assets/images/items/vehicle-train.png',      group: 'vehicle', label: '火車'   },
+            '🚀': { file: 'assets/images/items/vehicle-rocket.png',     group: 'vehicle', label: '火箭'   },
+            '🚲': { file: 'assets/images/items/vehicle-bike.png',       group: 'vehicle', label: '腳踏車' },
+            '✈️': { file: 'assets/images/items/vehicle-plane.png',      group: 'vehicle', label: '飛機'   },
+            '🚁': { file: 'assets/images/items/vehicle-helicopter.png', group: 'vehicle', label: '直升機' },
+            '🚓': { file: 'assets/images/items/vehicle-police.png',     group: 'vehicle', label: '警車'   },
+            '🚒': { file: 'assets/images/items/vehicle-firetruck.png',  group: 'vehicle', label: '消防車' },
+            '🚑': { file: 'assets/images/items/vehicle-ambulance.png',  group: 'vehicle', label: '救護車' },
+            'lantern-red':    { file: 'assets/images/items/lantern-red.png',    group: 'lantern', label: '天燈' },
+            'lantern-orange': { file: 'assets/images/items/lantern-orange.png', group: 'lantern', label: '天燈' },
+            'lantern-gold':   { file: 'assets/images/items/lantern-gold.png',   group: 'lantern', label: '天燈' },
+            'lantern-pink':   { file: 'assets/images/items/lantern-pink.png',   group: 'lantern', label: '天燈' },
+            'lantern-green':  { file: 'assets/images/items/lantern-green.png',  group: 'lantern', label: '天燈' },
+            'lantern-blue':   { file: 'assets/images/items/lantern-blue.png',   group: 'lantern', label: '天燈' },
+            'machine-excavator': { file: 'assets/images/items/machine-excavator.png', group: 'vehicle', label: '挖土機' },
+            'machine-bulldozer': { file: 'assets/images/items/machine-bulldozer.png', group: 'vehicle', label: '推土機' },
+            'machine-dumptruck': { file: 'assets/images/items/machine-dumptruck.png', group: 'vehicle', label: '砂石車' },
+            'machine-crane':     { file: 'assets/images/items/machine-crane.png',     group: 'vehicle', label: '吊車' },
+            'machine-mixer':     { file: 'assets/images/items/machine-mixer.png',     group: 'vehicle', label: '水泥車' },
+            'machine-forklift':  { file: 'assets/images/items/machine-forklift.png',  group: 'vehicle', label: '堆高機' },
+            'machine-roller':    { file: 'assets/images/items/machine-roller.png',    group: 'vehicle', label: '壓路機' },
+            'machine-loader':    { file: 'assets/images/items/machine-loader.png',    group: 'vehicle', label: '裝載機' },
+            'machine-tractor':   { file: 'assets/images/items/machine-tractor.png',   group: 'vehicle', label: '拖拉機' },
+            'machine-towtruck':  { file: 'assets/images/items/machine-towtruck.png',  group: 'vehicle', label: '拖吊車' }
+        };
+
+        const gameData = {
+            balloon: {
+                label: '氣球',
+                type: 'color',
+                missClass: 'miss-balloon',
+                items: [
+                    '#FF6B6B', '#54A0FF', '#FF9FF3', '#FFD93D', '#6BCB77',
+                    '#FF8C42', '#FF6FA8', '#8B5A2B', '#2C3E50', '#F0F0F5'
+                ],
+                popText: '✨',
+                encouragements: ['氣球飛出魔法光！', '漂亮的顏色！', '樂佩看到了星星！']
+            },
+            lantern: {
+                label: '天燈',
+                type: 'emoji',
+                missClass: 'miss-lantern',
+                items: [
+                    'lantern-red', 'lantern-orange', 'lantern-gold',
+                    'lantern-pink', 'lantern-green', 'lantern-blue'
+                ],
+                popText: '🏮',
+                encouragements: ['天燈飛上天！', '許個願望吧！', '越飄越高！']
+            },
+            fruit: {
+                label: '水果',
+                type: 'emoji',
+                missClass: 'miss-fruit',
+                items: ['🍎', '🍌', '🍇', '🍓', '🍊', '🍉', '🍍', '🍑', '🍒', '🍐'],
+                popText: 'Yum!',
+                encouragements: ['水果籃滿滿的！', '甜甜的魔法！', '好快的反應！']
+            },
+            animal: {
+                label: '動物園',
+                type: 'sound_object',
+                missClass: 'miss-animal',
+                items: [
+                    { emoji: '🐶', sound: 'dog' },
+                    { emoji: '🐱', sound: 'cat' },
+                    { emoji: '🦁', sound: 'lion' },
+                    { emoji: '🐘', sound: 'elephant' },
+                    { emoji: '🐮', sound: 'cow' },
+                    { emoji: '🐑', sound: 'sheep' },
+                    { emoji: '🐵', sound: 'monkey' },
+                    { emoji: '🐸', sound: 'frog' },
+                    { emoji: '🦆', sound: 'duck' },
+                    { emoji: '🐷', sound: 'pig' }
+                ],
+                popText: '❤',
+                encouragements: ['小動物打招呼！', '聽，是動物朋友！', '溫柔又準確！']
+            },
+            vehicle: {
+                label: '車車',
+                type: 'sound_object',
+                missClass: 'miss-vehicle',
+                items: [
+                    { emoji: '🚗', sound: 'car',        english: 'car',        direction: 'ground-left-right', faces: 'left'  },
+                    { emoji: '🚌', sound: 'bus',        english: 'bus',        direction: 'ground-left-right', faces: 'right' },
+                    { emoji: '🚂', sound: 'train',      english: 'train',      direction: 'ground-left-right', faces: 'left'  },
+                    { emoji: '🚀', sound: 'rocket',     english: 'rocket',     direction: 'bottom-up',         faces: 'up'    },
+                    { emoji: '🚲', sound: 'bike',       english: 'bike',       direction: 'ground-right-left', faces: 'right' },
+                    { emoji: '✈️', sound: 'plane',      english: 'airplane',   direction: 'sky-left-right',    faces: 'right' },
+                    { emoji: '🚁', sound: 'helicopter', english: 'helicopter', direction: 'sky-right-left',    faces: 'right' },
+                    { emoji: '🚓', sound: 'police',     english: 'police car', direction: 'ground-right-left', faces: 'right' },
+                    { emoji: '🚒', sound: 'firetruck',  english: 'fire truck', direction: 'ground-left-right', faces: 'right' },
+                    { emoji: '🚑', sound: 'ambulance',  english: 'ambulance',  direction: 'ground-right-left', faces: 'right' }
+                ],
+                popText: 'Vroom!',
+                encouragements: ['出發去冒險！', '車車跑得真快！', '交通魔法啟動！']
+            },
+            machine: {
+                label: '工程車',
+                type: 'sound_object',
+                missClass: 'miss-vehicle',
+                items: [
+                    { emoji: 'machine-excavator', sound: 'excavator', english: 'excavator',    direction: 'ground-left-right', faces: 'right' },
+                    { emoji: 'machine-bulldozer', sound: 'bulldozer', english: 'bulldozer',    direction: 'ground-right-left', faces: 'right' },
+                    { emoji: 'machine-dumptruck', sound: 'dumptruck', english: 'dump truck',   direction: 'ground-left-right', faces: 'right' },
+                    { emoji: 'machine-crane',     sound: 'crane',     english: 'crane',         direction: 'ground-right-left', faces: 'right' },
+                    { emoji: 'machine-mixer',     sound: 'mixer',     english: 'cement mixer',  direction: 'ground-left-right', faces: 'right' },
+                    { emoji: 'machine-forklift',  sound: 'forklift',  english: 'forklift',      direction: 'ground-right-left', faces: 'right' },
+                    { emoji: 'machine-roller',    sound: 'roller',    english: 'road roller',   direction: 'ground-left-right', faces: 'right' },
+                    { emoji: 'machine-loader',    sound: 'loader',    english: 'loader',        direction: 'ground-right-left', faces: 'right' },
+                    { emoji: 'machine-tractor',   sound: 'tractor',   english: 'tractor',       direction: 'ground-left-right', faces: 'right' },
+                    { emoji: 'machine-towtruck',  sound: 'towtruck',  english: 'tow truck',     direction: 'ground-right-left', faces: 'right' }
+                ],
+                popText: 'Vroom!',
+                encouragements: ['工程車出動！', '蓋一座魔法城堡！', '挖呀挖呀挖！']
+            },
+            alphabet: {
+                label: '英文字母',
+                type: 'letter_word',
+                missClass: 'miss-alphabet',
+                items: alphabetItems,
+                popText: 'ABC!',
+                encouragements: ['字母魔法亮起來！', '英文單字聽到了！', 'A 到 Z 都在發光！']
+            }
+        };
+
+        const adventureLevels = [
+            { mode: 'balloon', title: '星光起點', goal: 3, time: 50 },
+            { mode: 'fruit', title: '果園尋寶', goal: 3, time: 50 },
+            { mode: 'animal', title: '動物朋友', goal: 3, time: 48 },
+            { mode: 'vehicle', title: '小小車站', goal: 3, time: 48 },
+            { mode: 'alphabet', title: 'ABC 花園', goal: 4, time: 46 },
+            { mode: 'animal', title: '森林呼喚', goal: 4, time: 44 },
+            { mode: 'balloon', title: '彩球旋風', goal: 5, time: 42 },
+            { mode: 'vehicle', title: '道路衝刺', goal: 5, time: 40 },
+            { mode: 'fruit', title: '魔法果籃', goal: 6, time: 38 },
+            { mode: 'alphabet', title: '字母天燈', goal: 6, time: 36 }
+        ];
+
+        const state = {
+            playMode: 'challenge',
+            mode: null,
+            score: 0,
+            totalSpawn: 0,
+            missed: 0,
+            combo: 0,
+            bestCombo: 0,
+            level: 1,
+            timeLeft: GAME_DURATION,
+            running: false,
+            paused: false,
+            muted: false,
+            musicEnabled: true,
+            sfxVolume: 0.85,
+            voiceVolume: 0.85,
+            musicVolume: 0.45,
+            difficulty: 'normal',
+            ageMode: 'toddler',
+            lastHitAt: 0,
+            spawnMs: INITIAL_SPAWN_MS,
+            mission: null,
+            targetKey: '',
+            transitioning: false,
+            adventure: {
+                active: false,
+                levelIndex: 0,
+                title: ''
+            },
+            activePowerups: {
+                slow: false,
+                magnetHits: 0,
+                crown: false
+            },
+            activeItems: new Set()
+        };
+
+        let profile = loadProfile();
+
+        let spawnTimer = null;
+        let countdownTimer = null;
+        let collisionRafId = null;
+        let audioCtx = null;
+        let masterGain = null;
+        let noiseBuffer = null;
+        let englishVoice = null;
+        let speechPrimed = false;
+
+        function primeSpeechSynthesis() {
+            if (speechPrimed || !('speechSynthesis' in window)) return;
+            speechPrimed = true;
+            try {
+                if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+                const warmup = new SpeechSynthesisUtterance(' ');
+                warmup.lang = 'en-US';
+                warmup.volume = 0;
+                warmup.rate = 1;
+                window.speechSynthesis.speak(warmup);
+            } catch (e) {
+                // Silent: priming is best-effort
+            }
+        }
+
+        function pickEnglishVoice() {
+            if (!('speechSynthesis' in window)) return null;
+            const voices = window.speechSynthesis.getVoices();
+            if (!voices.length) return null;
+            const preferredNames = [
+                'Google US English',
+                'Microsoft Aria',
+                'Microsoft Jenny',
+                'Microsoft Guy',
+                'Samantha',
+                'Karen',
+                'Daniel',
+                'Moira',
+                'Tessa',
+                'Alex'
+            ];
+            for (const name of preferredNames) {
+                const match = voices.find(v => v.name && v.name.includes(name));
+                if (match) return match;
+            }
+            return voices.find(v => v.lang === 'en-US')
+                || voices.find(v => v.lang === 'en-GB')
+                || voices.find(v => v.lang && v.lang.startsWith('en'))
+                || null;
+        }
+
+        if ('speechSynthesis' in window) {
+            englishVoice = pickEnglishVoice();
+            window.speechSynthesis.addEventListener?.('voiceschanged', () => {
+                englishVoice = pickEnglishVoice();
+            });
+            if (typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
+                const prevHandler = window.speechSynthesis.onvoiceschanged;
+                window.speechSynthesis.onvoiceschanged = (event) => {
+                    englishVoice = pickEnglishVoice();
+                    if (typeof prevHandler === 'function') prevHandler(event);
+                };
+            }
+        }
+
+        const container = document.getElementById('game-container');
+        const menuMusic = document.getElementById('menu-music');
+        const bgMusic = document.getElementById('bg-music');
+        const abcMusic = document.getElementById('abc-music');
+
+        // Per-mode background music uses SEPARATE <audio> elements rather than swapping
+        // one element's src. Reassigning .src on iOS/Safari drops the element's
+        // user-gesture "unlock", which silenced playback after the first switch.
+        // Each element keeps its own baked-in src + unlock, so we just play the right
+        // one and pause the other.
+        function gameplayMusicEl() {
+            return state.mode === 'alphabet' ? abcMusic : bgMusic;
+        }
+        const menuScreen = document.getElementById('menu-screen');
+        if (location.protocol !== 'file:' && /\/games\/rapunzel-magic-world\/(?:index\.html)?$/.test(location.pathname)) {
+            menuScreen.querySelector('[data-world-home]').hidden = false;
+        }
+        const hud = document.getElementById('hud');
+        const pauseOverlay = document.getElementById('pause-overlay');
+        const summaryScreen = document.getElementById('summary-screen');
+        const scoreVal = document.getElementById('score-val');
+        const timeVal = document.getElementById('time-val');
+        const comboVal = document.getElementById('combo-val');
+        const levelVal = document.getElementById('level-val');
+        const missVal = document.getElementById('miss-val');
+        const missionVal = document.getElementById('mission-val');
+        const comboToast = document.getElementById('combo-toast');
+        const encourageToast = document.getElementById('encourage-toast');
+        const missionToast = document.getElementById('mission-toast');
+        const pauseBtn = document.getElementById('pause-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const adventureStartBtn = document.getElementById('adventure-start-btn');
+        const musicBtn = document.getElementById('music-btn');
+        const musicMenuBtn = document.getElementById('music-menu-btn');
+        const guideBtn = document.getElementById('guide-btn');
+        const guideModal = document.getElementById('guide-modal');
+        const guideCloseBtn = document.getElementById('guide-close-btn');
+        const muteBtn = document.getElementById('mute-btn');
+        const backBtn = document.getElementById('back-btn');
+        const resumeBtn = document.getElementById('resume-btn');
+        const pauseRestartBtn = document.getElementById('pause-restart-btn');
+        const summaryRestartBtn = document.getElementById('summary-restart-btn');
+        const summaryMenuBtn = document.getElementById('summary-menu-btn');
+        const finalScore = document.getElementById('final-score');
+        const finalCombo = document.getElementById('final-combo');
+        const finalLevel = document.getElementById('final-level');
+        const finalMissed = document.getElementById('final-missed');
+        const finalCoins = document.getElementById('final-coins');
+        const summaryTitle = document.getElementById('summary-title');
+        const summaryMessage = document.getElementById('summary-message');
+        const badgeRow = document.getElementById('badge-row');
+        const coinVal = document.getElementById('coin-val');
+        const leaderboardList = document.getElementById('leaderboard-list');
+        const shopGrid = document.getElementById('shop-grid');
+
+        function loadProfile() {
+            const fallback = {
+                coins: 0,
+                bestScore: 0,
+                medals: {},
+                inventory: { slow: 0, magnet: 0, crown: 0 },
+                leaderboard: [],
+                audio: { sfxVolume: 0.85, voiceVolume: 0.85, musicVolume: 0.45, muted: false, musicEnabled: true }
+            };
+            try {
+                const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+                return {
+                    ...fallback,
+                    ...saved,
+                    medals: { ...fallback.medals, ...(saved?.medals || {}) },
+                    inventory: { ...fallback.inventory, ...(saved?.inventory || {}) },
+                    leaderboard: Array.isArray(saved?.leaderboard) ? saved.leaderboard : [],
+                    audio: { ...fallback.audio, ...(saved?.audio || {}) }
+                };
+            } catch {
+                return fallback;
+            }
+        }
+
+        function saveProfile() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+        }
+
+        function saveAudioPrefs() {
+            profile.audio = {
+                sfxVolume: state.sfxVolume,
+                voiceVolume: state.voiceVolume,
+                musicVolume: state.musicVolume,
+                muted: state.muted,
+                musicEnabled: state.musicEnabled
+            };
+            saveProfile();
+        }
+
+        function renderMenuMeta() {
+            coinVal.innerText = profile.coins;
+            badgeRow.innerHTML = medalData.map(medal => {
+                const unlocked = Boolean(profile.medals[medal.id]);
+                return `<span class="badge-pill ${unlocked ? '' : 'locked'}">${medal.icon} ${medal.label} ${unlocked ? '' : medal.threshold}</span>`;
+            }).join('');
+
+            leaderboardList.innerHTML = profile.leaderboard.length
+                ? profile.leaderboard.slice(0, 5).map((entry, index) => `<span class="leader-pill">${index + 1}. ${entry.score} ⭐</span>`).join('')
+                : '<span class="leader-pill">還沒有紀錄</span>';
+
+            shopGrid.innerHTML = shopItems.map(item => {
+                const owned = profile.inventory[item.id] || 0;
+                const disabled = profile.coins < item.price;
+                return `
+                    <div class="shop-card">
+                        <div>${item.icon} ${item.label}</div>
+                        <small>${item.description}</small>
+                        <div>持有 ${owned}</div>
+                        <button data-buy="${item.id}" ${disabled ? 'disabled' : ''}>${item.price} 幣購買</button>
+                    </div>
+                `;
+            }).join('');
+
+            shopGrid.querySelectorAll('[data-buy]').forEach(button => {
+                button.addEventListener('pointerdown', () => buyItem(button.dataset.buy));
+            });
+        }
+
+        function buyItem(itemId) {
+            const item = shopItems.find(candidate => candidate.id === itemId);
+            if (!item || profile.coins < item.price) return;
+            profile.coins -= item.price;
+            profile.inventory[itemId] = (profile.inventory[itemId] || 0) + 1;
+            saveProfile();
+            renderMenuMeta();
+            showToast(encourageToast, `買到 ${item.label}`);
+        }
+
+        function updateMedals(score) {
+            let unlocked = [];
+            for (const medal of medalData) {
+                if (score >= medal.threshold && !profile.medals[medal.id]) {
+                    profile.medals[medal.id] = true;
+                    unlocked.push(`${medal.icon} ${medal.label}`);
+                }
+            }
+            return unlocked;
+        }
+
+        function addLeaderboardScore() {
+            profile.leaderboard.unshift({
+                score: state.score,
+                mode: state.mode,
+                difficulty: state.difficulty,
+                ageMode: state.ageMode,
+                date: new Date().toISOString()
+            });
+            profile.leaderboard.sort((a, b) => b.score - a.score);
+            profile.leaderboard = profile.leaderboard.slice(0, 5);
+        }
+
+        function effectiveSfxGain() {
+            if (state.muted) return 0;
+            return Math.max(0, Math.min(1, state.sfxVolume)) * 0.5;
+        }
+
+        function effectiveMusicGain() {
+            if (state.muted || !state.musicEnabled) return 0;
+            return Math.max(0, Math.min(1, state.musicVolume)) * 0.7;
+        }
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                masterGain = audioCtx.createGain();
+                masterGain.gain.value = effectiveSfxGain();
+                masterGain.connect(audioCtx.destination);
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            preloadSfxBank();
+            primeSpeechSynthesis();
+        }
+
+        function ensureAudioReady() {
+            // iOS Safari suspends AudioContext and pauses speechSynthesis whenever
+            // the PWA backgrounds (lockscreen, app switcher, phone call, even a quick
+            // pull-down of Control Centre). They DO NOT auto-resume when the app
+            // comes back — every Web Audio play() and speak() then no-ops silently.
+            // Call this from every user-gesture entry point so playback wakes up
+            // before the next sound fires.
+            try {
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(() => {});
+                }
+            } catch (e) { /* ignore */ }
+            try {
+                if ('speechSynthesis' in window && window.speechSynthesis.paused) {
+                    window.speechSynthesis.resume();
+                }
+            } catch (e) { /* ignore */ }
+        }
+
+        function connectSound(node) {
+            node.connect(masterGain || audioCtx.destination);
+        }
+
+        function updateMusicVolumes() {
+            const vol = effectiveMusicGain();
+            menuMusic.volume = vol;
+            bgMusic.volume = vol;
+            abcMusic.volume = vol;
+        }
+
+        function updateMasterVolume() {
+            updateMusicVolumes();
+            if (!masterGain || !audioCtx) return;
+            masterGain.gain.setTargetAtTime(effectiveSfxGain(), audioCtx.currentTime, 0.02);
+        }
+
+        function isMenuVisible() {
+            return menuScreen.style.display !== 'none' && !state.running;
+        }
+
+        function startMenuMusic() {
+            if (!state.musicEnabled || !isMenuVisible()) return;
+            updateMusicVolumes();
+            bgMusic.pause();
+            abcMusic.pause();
+            menuMusic.play().catch(() => {});
+        }
+
+        function stopMenuMusic(reset = false) {
+            menuMusic.pause();
+            if (reset) menuMusic.currentTime = 0;
+        }
+
+        function startBackgroundMusic() {
+            if (!state.musicEnabled || !state.running || state.paused) return;
+            stopMenuMusic();
+            updateMusicVolumes();
+            // Play the track for the current mode; pause the other gameplay track.
+            const wanted = gameplayMusicEl();
+            const other = wanted === bgMusic ? abcMusic : bgMusic;
+            other.pause();
+            wanted.play().catch(() => {});
+        }
+
+        function stopBackgroundMusic() {
+            bgMusic.pause();
+            abcMusic.pause();
+        }
+
+        function syncMusicPlayback() {
+            if (!state.musicEnabled) {
+                stopMenuMusic();
+                stopBackgroundMusic();
+                return;
+            }
+            if (state.running && !state.paused) {
+                startBackgroundMusic();
+            } else if (isMenuVisible()) {
+                startMenuMusic();
+            } else {
+                stopMenuMusic();
+                stopBackgroundMusic();
+            }
+        }
+
+        function updateMusicButtons() {
+            const menuText = state.musicEnabled ? '音樂 開' : '音樂 關';
+            musicMenuBtn.innerText = menuText;
+            musicBtn.innerText = state.musicEnabled ? '🎵' : '🎼';
+            musicMenuBtn.setAttribute('aria-pressed', String(state.musicEnabled));
+            musicBtn.setAttribute('aria-pressed', String(state.musicEnabled));
+        }
+
+        function speechEffectiveVolume(extra = 1) {
+            // Voice (English pronunciation) is independent of the SFX slider so parents
+            // can keep the educational voice loud while turning the play sounds down.
+            if (state.muted) return 0;
+            const v = Math.max(0, Math.min(1, state.voiceVolume * 1.25 * extra));
+            return v;
+        }
+
+        function buildEnglishUtterance(text, options = {}) {
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+            utterance.rate = options.rate ?? (state.ageMode === 'toddler' ? 0.7 : 0.82);
+            utterance.pitch = options.pitch ?? 1.05;
+            utterance.volume = speechEffectiveVolume(options.volume ?? 1);
+            if (!englishVoice) englishVoice = pickEnglishVoice();
+            if (englishVoice) utterance.voice = englishVoice;
+            return utterance;
+        }
+
+        function speakSequence(utterances) {
+            if (!utterances.length || state.muted || !('speechSynthesis' in window)) return;
+            try {
+                const synth = window.speechSynthesis;
+                if (synth.paused) synth.resume();
+                const doSpeak = () => {
+                    if (synth.paused) synth.resume();
+                    for (const u of utterances) {
+                        try { synth.speak(u); } catch (e) { /* ignore */ }
+                    }
+                };
+                if (synth.speaking || synth.pending) {
+                    synth.cancel();
+                    // Chrome bug: speak() right after cancel() drops the utterance.
+                    // Defer past the cancel turn so the new ones actually play.
+                    setTimeout(doSpeak, 100);
+                } else {
+                    doSpeak();
+                }
+            } catch (e) {
+                // Silent
+            }
+        }
+
+        function speakEnglishWord(word) {
+            if (!word || state.muted || !('speechSynthesis' in window)) return;
+            speakSequence([buildEnglishUtterance(word)]);
+        }
+
+        function speakLetterAndWord(letter, word) {
+            if (state.muted || !('speechSynthesis' in window)) return;
+            const utterances = [];
+            if (letter) {
+                const letterText = letter.length === 1 ? `${letter}.` : letter;
+                utterances.push(buildEnglishUtterance(letterText, {
+                    rate: state.ageMode === 'toddler' ? 0.65 : 0.78,
+                    pitch: 1.12
+                }));
+            }
+            if (word) {
+                utterances.push(buildEnglishUtterance(word, {
+                    rate: state.ageMode === 'toddler' ? 0.7 : 0.82,
+                    pitch: 1.02
+                }));
+            }
+            speakSequence(utterances);
+        }
+
+        function getNoiseBuffer() {
+            if (!noiseBuffer) {
+                const bufferSize = audioCtx.sampleRate * 2;
+                noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+            }
+            return noiseBuffer;
+        }
+
+        // Recorded SFX bank. Each entry is { file, max, gain }:
+        //   file = filename under assets/audio/sfx/
+        //   max  = max seconds to play before fading out (source clips vary 0.6–23s)
+        //   gain = per-clip volume multiplier (1 = base, applied on top of sfxVolume)
+        const SFX_CONFIG = {
+            'balloon-pop':       { file: 'balloon-pop.ogg',       max: 0.8, gain: 1.3 },
+            'animal-dog':        { file: 'animal-dog.mp3',        max: 1.2, gain: 1.0 },
+            'animal-cat':        { file: 'animal-cat.mp3',        max: 1.4, gain: 1.0 },
+            'animal-lion':       { file: 'animal-lion.mp3',       max: 2.0, gain: 1.0 },
+            'animal-elephant':   { file: 'animal-elephant.mp3',   max: 2.0, gain: 1.0 },
+            'animal-cow':        { file: 'animal-cow.mp3',        max: 1.8, gain: 1.0 },
+            'animal-sheep':      { file: 'animal-sheep.mp3',      max: 1.6, gain: 1.0 },
+            'animal-monkey':     { file: 'animal-monkey.mp3',     max: 1.8, gain: 1.0 },
+            'animal-frog':       { file: 'animal-frog.mp3',       max: 1.3, gain: 1.2 },
+            'animal-duck':       { file: 'animal-duck.mp3',       max: 1.5, gain: 1.0 },
+            'animal-pig':        { file: 'animal-pig.mp3',        max: 0.9, gain: 1.0 },
+            'vehicle-car':       { file: 'vehicle-car.mp3',       max: 1.6, gain: 1.0 },
+            'vehicle-bus':       { file: 'vehicle-bus.mp3',       max: 1.8, gain: 1.0 },
+            'vehicle-train':     { file: 'vehicle-train.mp3',     max: 2.2, gain: 1.0 },
+            'vehicle-rocket':    { file: 'vehicle-rocket.mp3',    max: 2.4, gain: 1.0 },
+            'vehicle-bike':      { file: 'vehicle-bike.mp3',      max: 0.7, gain: 1.2 },
+            'vehicle-plane':     { file: 'vehicle-plane.mp3',     max: 2.0, gain: 1.0 },
+            'vehicle-helicopter':{ file: 'vehicle-helicopter.mp3',max: 2.0, gain: 1.0 },
+            'vehicle-police':    { file: 'vehicle-police.mp3',    max: 1.8, gain: 1.0 },
+            'vehicle-firetruck': { file: 'vehicle-firetruck.mp3', max: 1.8, gain: 1.0 },
+            'vehicle-ambulance': { file: 'vehicle-ambulance.mp3', max: 1.8, gain: 1.0 },
+            'machine-excavator': { file: 'machine-excavator.mp3', max: 2.4, gain: 1.0 },
+            'machine-bulldozer': { file: 'machine-bulldozer.mp3', max: 2.4, gain: 1.0 },
+            'machine-dumptruck': { file: 'machine-dumptruck.mp3', max: 2.4, gain: 1.0 },
+            'machine-crane':     { file: 'machine-crane.mp3',     max: 2.4, gain: 1.0 },
+            'machine-mixer':     { file: 'machine-mixer.mp3',     max: 2.4, gain: 1.0 },
+            'machine-forklift':  { file: 'machine-forklift.mp3',  max: 2.4, gain: 1.0 },
+            'machine-roller':    { file: 'machine-roller.mp3',    max: 2.4, gain: 1.0 },
+            'machine-loader':    { file: 'machine-loader.mp3',    max: 2.4, gain: 1.0 },
+            'machine-tractor':   { file: 'machine-tractor.mp3',   max: 2.4, gain: 1.0 },
+            'machine-towtruck':  { file: 'machine-towtruck.mp3',  max: 2.4, gain: 1.0 }
+        };
+        // AudioBuffer cache. Decoded once per session via Web Audio API so playback goes
+        // through audioCtx + masterGain (same gesture context as the synth fallback) and
+        // dodges iOS Safari's `new Audio()` autoplay quirks inside PWAs.
+        const sfxBuffers = {};
+        let sfxLoadStarted = false;
+
+        function preloadSfxBank() {
+            // Defer until audioCtx is alive — Web Audio decode needs it. initAudio() always
+            // calls this *after* creating audioCtx and resuming it.
+            if (!audioCtx || sfxLoadStarted) return;
+            sfxLoadStarted = true;
+            for (const [key, conf] of Object.entries(SFX_CONFIG)) {
+                fetch(`assets/audio/sfx/${conf.file}`)
+                    .then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(`HTTP ${r.status}`)))
+                    .then(buf => audioCtx.decodeAudioData(buf))
+                    .then(decoded => { sfxBuffers[key] = decoded; })
+                    .catch(err => console.warn('[sfx] failed to load', key, err));
+            }
+        }
+
+        function playSfx(key) {
+            if (state.muted || !audioCtx) return;
+            const conf = SFX_CONFIG[key];
+            const buffer = sfxBuffers[key];
+            if (!conf || !buffer) return;
+            try {
+                const now = audioCtx.currentTime;
+                const source = audioCtx.createBufferSource();
+                source.buffer = buffer;
+                const gain = audioCtx.createGain();
+                // Clip-specific volume trim. masterGain already applies the sfxVolume slider
+                // and the global mute, so we don't multiply state.sfxVolume here again.
+                const peak = Math.max(0, Math.min(1, conf.gain || 1));
+                gain.gain.setValueAtTime(peak, now);
+                source.connect(gain);
+                connectSound(gain);
+                // Fade-out then stop at conf.max so 20-second siren clips still feel like a
+                // 1.5-2 second game beep.
+                const stopAt = now + conf.max;
+                const fadeAt = Math.max(now + 0.05, stopAt - 0.12);
+                gain.gain.setValueAtTime(peak, fadeAt);
+                gain.gain.linearRampToValueAtTime(0, stopAt);
+                source.start(now);
+                source.stop(stopAt + 0.02);
+            } catch (e) { /* silent */ }
+        }
+
+        function playPopSound() {
+            if (!audioCtx || state.muted) return;
+            const t = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            connectSound(gain);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(540, t);
+            osc.frequency.exponentialRampToValueAtTime(120, t + 0.1);
+            gain.gain.setValueAtTime(0.8, t);
+            gain.gain.exponentialRampToValueAtTime(0.01, t + 0.1);
+            osc.start(t);
+            osc.stop(t + 0.1);
+        }
+
+        function playBalloonPop() {
+            // Real recorded balloon pop (CC0, OpenGameArt). The previous Web Audio
+            // synth was too thin to feel like a real balloon — see CREDITS for source.
+            playSfx('balloon-pop');
+        }
+
+        function playLanternWhoosh() {
+            // Gentle airy whoosh + soft rising chime when a sky lantern is released.
+            if (!audioCtx || state.muted) return;
+            const t = audioCtx.currentTime;
+            // Airy noise sweep (the lantern catching the wind)
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = getNoiseBuffer();
+            const bp = audioCtx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(480, t);
+            bp.frequency.exponentialRampToValueAtTime(2200, t + 0.42);
+            bp.Q.value = 0.7;
+            const ng = audioCtx.createGain();
+            ng.gain.setValueAtTime(0.0001, t);
+            ng.gain.exponentialRampToValueAtTime(0.22, t + 0.12);
+            ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+            noise.connect(bp); bp.connect(ng); connectSound(ng);
+            noise.start(t); noise.stop(t + 0.5);
+            // Soft rising chime (the warm glow)
+            const osc = audioCtx.createOscillator();
+            const og = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(520, t);
+            osc.frequency.exponentialRampToValueAtTime(900, t + 0.4);
+            og.gain.setValueAtTime(0.0001, t);
+            og.gain.exponentialRampToValueAtTime(0.2, t + 0.1);
+            og.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+            osc.connect(og); connectSound(og);
+            osc.start(t); osc.stop(t + 0.5);
+        }
+
+        function playSliceSound() {
+            if (!audioCtx || state.muted) return;
+            const t = audioCtx.currentTime;
+
+            // Whoosh: filtered noise sweep from ~3kHz down to ~500Hz over 200ms
+            const noiseSource = audioCtx.createBufferSource();
+            noiseSource.buffer = getNoiseBuffer();
+            const bandpass = audioCtx.createBiquadFilter();
+            bandpass.type = 'bandpass';
+            bandpass.Q.value = 6;
+            bandpass.frequency.setValueAtTime(3000, t);
+            bandpass.frequency.exponentialRampToValueAtTime(500, t + 0.2);
+            const noiseGain = audioCtx.createGain();
+            noiseGain.gain.setValueAtTime(0.0001, t);
+            noiseGain.gain.exponentialRampToValueAtTime(0.55, t + 0.015);
+            noiseGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+            noiseSource.connect(bandpass);
+            bandpass.connect(noiseGain);
+            connectSound(noiseGain);
+            noiseSource.start(t);
+            noiseSource.stop(t + 0.25);
+
+            // High-pitched zing (sharp click): sine 2000Hz → 800Hz, ~80ms
+            const zing = audioCtx.createOscillator();
+            const zingGain = audioCtx.createGain();
+            zing.type = 'sine';
+            zing.frequency.setValueAtTime(2000, t);
+            zing.frequency.exponentialRampToValueAtTime(800, t + 0.08);
+            zingGain.gain.setValueAtTime(0.0001, t);
+            zingGain.gain.exponentialRampToValueAtTime(0.32, t + 0.005);
+            zingGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+            zing.connect(zingGain);
+            connectSound(zingGain);
+            zing.start(t);
+            zing.stop(t + 0.1);
+        }
+
+        function playLetterChime(letter) {
+            if (!audioCtx || state.muted) return;
+            const code = (letter || 'A').toUpperCase().charCodeAt(0);
+            const index = Math.max(0, Math.min(25, code - 65));
+            // Pleasant pentatonic-style xylophone scale (C major pentatonic across two octaves)
+            const scale = [
+                523.25, 587.33, 659.25, 783.99, 880.00,
+                1046.50, 1174.66, 1318.51, 1567.98, 1760.00,
+                523.25, 587.33, 659.25, 783.99, 880.00,
+                1046.50, 1174.66, 1318.51, 1567.98, 1760.00,
+                523.25, 587.33, 659.25, 783.99, 880.00, 1046.50
+            ];
+            const freq = scale[index];
+            const t = audioCtx.currentTime;
+
+            const osc1 = audioCtx.createOscillator();
+            const gain1 = audioCtx.createGain();
+            osc1.type = 'triangle';
+            osc1.frequency.value = freq;
+            osc1.connect(gain1);
+            connectSound(gain1);
+            gain1.gain.setValueAtTime(0.0001, t);
+            gain1.gain.exponentialRampToValueAtTime(0.18, t + 0.01);
+            gain1.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+            osc1.start(t);
+            osc1.stop(t + 0.35);
+
+            const osc2 = audioCtx.createOscillator();
+            const gain2 = audioCtx.createGain();
+            osc2.type = 'sine';
+            osc2.frequency.value = freq * 2;
+            osc2.connect(gain2);
+            connectSound(gain2);
+            gain2.gain.setValueAtTime(0.0001, t);
+            gain2.gain.exponentialRampToValueAtTime(0.07, t + 0.008);
+            gain2.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+            osc2.start(t);
+            osc2.stop(t + 0.28);
+        }
+
+        function playAnimalSound(type) {
+            // Real recorded animal calls (CC0, Pixabay). gameData.animal.items[].sound
+            // maps each emoji to one of: dog/cat/lion/elephant/cow/sheep/monkey/frog/duck/pig.
+            playSfx(`animal-${type}`);
+        }
+
+        function playVehicleSound(type) {
+            // Real recorded vehicle sounds (CC0, Pixabay). gameData.vehicle.items[].sound
+            // is now unique per emoji: car/bus/train/rocket/bike/plane/helicopter/police/firetruck/ambulance.
+            playSfx(`vehicle-${type}`);
+        }
+
+        function playCrashSound() {
+            if (!audioCtx || state.muted) return;
+            const t = audioCtx.currentTime;
+            // White-noise burst + descending low square = mini explosion
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = getNoiseBuffer();
+            const nGain = audioCtx.createGain();
+            noise.connect(nGain);
+            connectSound(nGain);
+            nGain.gain.setValueAtTime(0.7, t);
+            nGain.gain.exponentialRampToValueAtTime(0.01, t + 0.45);
+            noise.start(t); noise.stop(t + 0.45);
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain); connectSound(gain);
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(220, t);
+            osc.frequency.exponentialRampToValueAtTime(60, t + 0.4);
+            gain.gain.setValueAtTime(0.6, t);
+            gain.gain.exponentialRampToValueAtTime(0.01, t + 0.4);
+            osc.start(t); osc.stop(t + 0.4);
+        }
+
+        function rectsOverlap(a, b, padding = 8) {
+            return (
+                a.left + padding < b.right - padding &&
+                a.right - padding > b.left + padding &&
+                a.top + padding < b.bottom - padding &&
+                a.bottom - padding > b.top + padding
+            );
+        }
+
+        function checkVehicleCollisions() {
+            const items = Array.from(state.activeItems).filter(it => it.parentElement && !it._missed && !it._crashed);
+            for (let i = 0; i < items.length; i++) {
+                const a = items[i].getBoundingClientRect();
+                if (a.width === 0 || a.height === 0) continue;
+                for (let j = i + 1; j < items.length; j++) {
+                    const b = items[j].getBoundingClientRect();
+                    if (b.width === 0 || b.height === 0) continue;
+                    if (rectsOverlap(a, b)) {
+                        triggerVehicleCrash(items[i], items[j]);
+                        return;
+                    }
+                }
+            }
+        }
+
+        function triggerVehicleCrash(a, b) {
+            if (!state.running || state.transitioning) return;
+            a._crashed = true;
+            b._crashed = true;
+            a._missed = true;
+            b._missed = true;
+            if (a._fallAnimation) a._fallAnimation.pause();
+            if (b._fallAnimation) b._fallAnimation.pause();
+            a.classList.add('crashed');
+            b.classList.add('crashed');
+            playCrashSound();
+            spawnCrashFlash(a, b);
+            state.transitioning = true;
+            cancelCollisionCheck();
+            clearTimeout(spawnTimer);
+            setTimeout(() => finishGame('crash'), 900);
+        }
+
+        function spawnCrashFlash(a, b) {
+            const ra = a.getBoundingClientRect();
+            const rb = b.getBoundingClientRect();
+            const cx = (Math.min(ra.left, rb.left) + Math.max(ra.right, rb.right)) / 2;
+            const cy = (Math.min(ra.top, rb.top) + Math.max(ra.bottom, rb.bottom)) / 2;
+            const burst = document.createElement('div');
+            burst.className = 'crash-burst';
+            burst.innerText = '💥';
+            burst.style.left = `${cx - 60}px`;
+            burst.style.top = `${cy - 60}px`;
+            container.appendChild(burst);
+            setTimeout(() => burst.remove(), 900);
+            container.classList.add('screen-shake');
+            setTimeout(() => container.classList.remove('screen-shake'), 600);
+        }
+
+        function startCollisionCheck() {
+            cancelCollisionCheck();
+            const tick = () => {
+                if (!state.running) { collisionRafId = null; return; }
+                if (state.mode === 'vehicle' && !state.paused && !state.transitioning) {
+                    checkVehicleCollisions();
+                }
+                collisionRafId = requestAnimationFrame(tick);
+            };
+            collisionRafId = requestAnimationFrame(tick);
+        }
+
+        function cancelCollisionCheck() {
+            if (collisionRafId !== null) {
+                cancelAnimationFrame(collisionRafId);
+                collisionRafId = null;
+            }
+        }
+
+        function updateStats() {
+            scoreVal.innerText = state.score;
+            timeVal.innerText = state.playMode === 'adventure' ? '∞' : state.timeLeft;
+            comboVal.innerText = state.combo;
+            levelVal.innerText = state.level;
+            missVal.innerText = state.missed;
+            renderMissionTarget();
+            document.getElementById('stats-board').classList.toggle('age-toddler', state.ageMode === 'toddler');
+        }
+
+        function renderMissionTarget() {
+            missionVal.replaceChildren();
+            if (!state.mission) {
+                missionVal.innerText = '-';
+                missionVal.removeAttribute('aria-label');
+                return;
+            }
+
+            const sprite = spriteCellForKey(state.mission.key);
+            if (sprite) {
+                const icon = document.createElement('span');
+                icon.className = 'mission-target-icon';
+                icon.style.setProperty('--sprite-image', `url("${sprite.file}")`);
+                missionVal.appendChild(icon);
+            } else if (state.mission.displayText) {
+                const letter = document.createElement('span');
+                letter.className = 'mission-target-letter';
+                letter.innerText = state.mission.displayText;
+                missionVal.appendChild(letter);
+            }
+
+            const count = document.createElement('span');
+            count.className = 'mission-count';
+            count.innerText = `${state.mission.count}/${state.mission.goal}`;
+            missionVal.appendChild(count);
+            missionVal.setAttribute('aria-label', `任務目標 ${state.mission.label} ${state.mission.count}/${state.mission.goal}`);
+        }
+
+        function levelForScore(score) {
+            // Adventure mode still uses score-based progression
+            return Math.min(8, 1 + Math.floor(score / difficultyData[state.difficulty].levelStep));
+        }
+
+        function levelForElapsedMinutes() {
+            // Challenge mode: each whole minute elapsed bumps the level (1..8)
+            const elapsed = GAME_DURATION - state.timeLeft;
+            return Math.min(8, 1 + Math.max(0, Math.floor(elapsed / MINUTE_SECONDS)));
+        }
+
+        function spawnDelayForLevel(level) {
+            const difficulty = difficultyData[state.difficulty];
+            const age = ageData[state.ageMode];
+            const powerup = state.activePowerups.slow ? 1.24 : 1;
+            const base = INITIAL_SPAWN_MS * difficulty.spawnMultiplier * age.spawnMultiplier * powerup;
+            if (state.playMode === 'challenge') {
+                // Each minute speeds up by 1.25x (gentler than doubling so late minutes stay playable)
+                return Math.max(MIN_SPAWN_MS, base / Math.pow(1.25, level - 1));
+            }
+            // Adventure keeps the original linear ramp
+            const floor = 620 * difficulty.spawnMultiplier * age.spawnMultiplier;
+            return Math.max(floor, base - (level - 1) * 115 * difficulty.levelRamp);
+        }
+
+        function fallDurationForLevel(level) {
+            const difficulty = difficultyData[state.difficulty];
+            const age = ageData[state.ageMode];
+            const powerup = state.activePowerups.slow ? 1.22 : 1;
+            if (state.playMode === 'challenge') {
+                // Each minute speeds up by 1.25x; floor keeps the browser responsive at late minutes.
+                const baseMin = INITIAL_FALL_MIN * difficulty.fallMultiplier * age.fallMultiplier * powerup;
+                const baseMax = INITIAL_FALL_MAX * difficulty.fallMultiplier * age.fallMultiplier * powerup;
+                const factor = Math.pow(1.25, level - 1);
+                const min = Math.max(MIN_FALL_MS, baseMin / factor);
+                const max = Math.max(MIN_FALL_MS + 200, baseMax / factor);
+                return min + Math.random() * (max - min);
+            }
+            // Adventure keeps the original linear ramp
+            const min = Math.max(1800, INITIAL_FALL_MIN * difficulty.fallMultiplier * age.fallMultiplier * powerup - (level - 1) * 240 * difficulty.levelRamp);
+            const max = Math.max(2900, INITIAL_FALL_MAX * difficulty.fallMultiplier * age.fallMultiplier * powerup - (level - 1) * 260 * difficulty.levelRamp);
+            return min + Math.random() * (max - min);
+        }
+
+        function itemMissionKey(choice, modeData) {
+            if (modeData.type === 'color') return choice;
+            if (modeData.type === 'letter_word') return choice.letter;
+            if (typeof choice === 'string') return choice;
+            return choice.emoji;
+        }
+
+        function itemLabel(choice, modeData) {
+            const sprite = spriteCellForKey(itemMissionKey(choice, modeData));
+            if (sprite) return sprite.label;
+            if (modeData.type === 'color') return colorLabels[choice] || '彩色氣球';
+            if (modeData.type === 'letter_word') return `${choice.letter} ${choice.word}`;
+            if (typeof choice === 'string') return choice;
+            return choice.emoji;
+        }
+
+        function itemMissionDisplay(choice, modeData) {
+            if (modeData.type === 'letter_word') return choice.letter;
+            return '';
+        }
+
+        function spriteCellForKey(key) {
+            return spriteAssets[key] || null;
+        }
+
+        function applySpriteAsset(item, key) {
+            const sprite = spriteCellForKey(key);
+            if (!sprite) return false;
+            const image = document.createElement('span');
+            image.className = 'sprite-image';
+            image.style.setProperty('--sprite-image', `url("${sprite.file}")`);
+            item.classList.add('sprite-style', `sprite-${sprite.group}`);
+            item.dataset.label = sprite.label;
+            item.dataset.spriteKey = key;
+            item.appendChild(image);
+            return true;
+        }
+
+        function applyVehicleArt(item, vehicleChoice, size) {
+            const wrap = document.createElement('span');
+            wrap.className = 'vehicle-art';
+
+            if (vehicleChoice.art && vehicleArt[vehicleChoice.art]) {
+                // Custom right-facing SVG (plane, helicopter)
+                wrap.innerHTML = vehicleArt[vehicleChoice.art];
+                item.classList.add('vehicle-svg-art');
+                item.dataset.label = vehicleChoice.english;
+            } else {
+                const sprite = spriteCellForKey(vehicleChoice.emoji);
+                if (sprite) {
+                    const image = document.createElement('span');
+                    image.className = 'sprite-image';
+                    image.style.setProperty('--sprite-image', `url("${sprite.file}")`);
+                    item.classList.add('sprite-style', `sprite-${sprite.group}`);
+                    item.dataset.label = sprite.label;
+                    item.dataset.spriteKey = vehicleChoice.emoji;
+                    wrap.appendChild(image);
+                } else {
+                    // Fallback to platform emoji
+                    wrap.innerText = vehicleChoice.emoji;
+                    item.classList.add('emoji-style');
+                    item.style.fontSize = `${size * 0.8}px`;
+                    item.dataset.label = vehicleChoice.english;
+                }
+            }
+            item.appendChild(wrap);
+
+            // Flip sprite/emoji when its natural facing disagrees with the travel direction.
+            const dir = vehicleChoice.direction;
+            const goingRight = dir === 'ground-left-right' || dir === 'sky-left-right' || dir === 'left-right';
+            const goingLeft = dir === 'ground-right-left' || dir === 'sky-right-left' || dir === 'right-left';
+            const faces = vehicleChoice.faces;
+            if ((goingRight && faces === 'left') || (goingLeft && faces === 'right')) {
+                item.classList.add('vehicle-flip-h');
+            }
+        }
+
+        function applyLetterItem(item, choice, size) {
+            const letter = document.createElement('span');
+            const word = document.createElement('span');
+            letter.className = 'letter-symbol';
+            word.className = 'letter-word';
+            letter.innerText = choice.letter;
+            word.innerText = choice.word;
+            // Give each letter its own bright hue + matching darker extrusion edge so
+            // A–Z read like a rainbow set of glossy 3D toy blocks.
+            const idx = Math.max(0, choice.letter.toUpperCase().charCodeAt(0) - 65);
+            const hue = Math.round((idx * 360) / 26);
+            letter.style.setProperty('--letter-face', `hsl(${hue}, 90%, 60%)`);
+            letter.style.setProperty('--letter-edge', `hsl(${hue}, 75%, 33%)`);
+            // Stagger the wobble so a screenful of letters doesn't sway in lockstep.
+            letter.style.animationDelay = `${(idx % 6) * 0.12}s`;
+            item.classList.add('letter-style');
+            item.style.fontSize = `${size * 0.62}px`;
+            item.dataset.label = `${choice.letter} ${choice.word}`;
+            item.dataset.word = choice.word;
+            item.append(letter, word);
+        }
+
+        function chooseMission(mode, goal = ageData[state.ageMode].missionGoal) {
+            const modeData = gameData[mode];
+            const choice = modeData.items[Math.floor(Math.random() * modeData.items.length)];
+            return {
+                key: itemMissionKey(choice, modeData),
+                label: itemLabel(choice, modeData),
+                displayText: itemMissionDisplay(choice, modeData),
+                count: 0,
+                goal,
+                complete: false
+            };
+        }
+
+        function pickSpawnChoice(modeData) {
+            // Uniform random selection: every item in the mode shares the same spawn probability,
+            // including the mission target (no extra weighting).
+            return modeData.items[Math.floor(Math.random() * modeData.items.length)];
+        }
+
+        function applyAvailablePowerups() {
+            state.activePowerups = { slow: false, magnetHits: 0, crown: false };
+            if ((profile.inventory.slow || 0) > 0) {
+                profile.inventory.slow--;
+                state.activePowerups.slow = true;
+            }
+            if ((profile.inventory.magnet || 0) > 0) {
+                profile.inventory.magnet--;
+                state.activePowerups.magnetHits = 10;
+            }
+            if ((profile.inventory.crown || 0) > 0) {
+                profile.inventory.crown--;
+                state.activePowerups.crown = true;
+                state.score += 5;
+            }
+            saveProfile();
+            renderMenuMeta();
+        }
+
+        function resetState(mode) {
+            state.playMode = 'challenge';
+            state.mode = mode;
+            state.score = 0;
+            state.totalSpawn = 0;
+            state.missed = 0;
+            state.combo = 0;
+            state.bestCombo = 0;
+            state.level = 1;
+            state.timeLeft = ageData[state.ageMode].duration || difficultyData[state.difficulty].duration;
+            state.running = true;
+            state.paused = false;
+            state.transitioning = false;
+            state.lastHitAt = 0;
+            state.mission = chooseMission(mode);
+            state.adventure = { active: false, levelIndex: 0, title: '' };
+            state.activeItems.clear();
+            applyAvailablePowerups();
+            state.spawnMs = spawnDelayForLevel(1);
+            updateStats();
+        }
+
+        function startGame(mode) {
+            stopMenuMusic(true);
+            initAudio();
+            stopTimers();
+            clearItems();
+            resetState(mode);
+            updateSceneTheme(mode);
+            menuScreen.style.display = 'none';
+            summaryScreen.style.display = 'none';
+            pauseOverlay.style.display = 'none';
+            hud.style.display = 'flex';
+            pauseBtn.innerText = '⏸️';
+            spawnItem();
+            scheduleSpawn();
+            countdownTimer = setInterval(tickCountdown, 1000);
+            startBackgroundMusic();
+            startCollisionCheck();
+        }
+
+        function startAdventure() {
+            stopMenuMusic(true);
+            initAudio();
+            stopTimers();
+            clearItems();
+            state.playMode = 'adventure';
+            state.score = 0;
+            state.totalSpawn = 0;
+            state.missed = 0;
+            state.combo = 0;
+            state.bestCombo = 0;
+            state.running = true;
+            state.paused = false;
+            state.transitioning = false;
+            state.lastHitAt = 0;
+            state.activeItems.clear();
+            state.adventure = { active: true, levelIndex: 0, title: '' };
+            applyAvailablePowerups();
+            configureAdventureLevel(0);
+            menuScreen.style.display = 'none';
+            summaryScreen.style.display = 'none';
+            pauseOverlay.style.display = 'none';
+            hud.style.display = 'flex';
+            pauseBtn.innerText = '⏸️';
+            spawnItem();
+            scheduleSpawn();
+            countdownTimer = setInterval(tickCountdown, 1000);
+            startBackgroundMusic();
+            startCollisionCheck();
+        }
+
+        function adventureGoalFor(level) {
+            const base = level.goal;
+            if (state.ageMode === 'toddler') return Math.max(2, base - 1);
+            if (state.difficulty === 'hard') return base + 1;
+            if (state.difficulty === 'easy') return Math.max(2, base - 1);
+            return base;
+        }
+
+        function configureAdventureLevel(index) {
+            const level = adventureLevels[index];
+            state.mode = level.mode;
+            state.level = index + 1;
+            state.adventure.levelIndex = index;
+            state.adventure.title = level.title;
+            state.mission = chooseMission(level.mode, adventureGoalFor(level));
+            state.timeLeft = 0;
+            state.combo = 0;
+            state.transitioning = false;
+            state.spawnMs = spawnDelayForLevel(state.level);
+            updateSceneTheme(level.mode);
+            updateStats();
+            // Swap to / from the ABC tune as adventure levels change mode.
+            if (state.musicEnabled && state.running && !state.paused) {
+                startBackgroundMusic();
+            }
+            showToast(encourageToast, `第 ${state.level} 關：${level.title}`);
+        }
+
+        function completeAdventureLevel() {
+            if (!state.running || state.playMode !== 'adventure' || state.transitioning) return;
+            state.transitioning = true;
+            clearTimeout(spawnTimer);
+            clearItems();
+            const isFinal = state.adventure.levelIndex >= adventureLevels.length - 1;
+            showToast(missionToast, isFinal ? '十關完成！' : `第 ${state.level} 關完成！`);
+            setTimeout(() => {
+                if (!state.running || state.playMode !== 'adventure') return;
+                if (isFinal) {
+                    finishGame();
+                    return;
+                }
+                configureAdventureLevel(state.adventure.levelIndex + 1);
+                spawnItem();
+                scheduleSpawn();
+            }, 1100);
+        }
+
+        function scheduleSpawn() {
+            clearTimeout(spawnTimer);
+            if (!state.running || state.paused || state.transitioning) return;
+            spawnTimer = setTimeout(() => {
+                spawnItem();
+                scheduleSpawn();
+            }, state.spawnMs);
+        }
+
+        function tickCountdown() {
+            if (!state.running || state.paused || state.transitioning) return;
+            if (state.playMode === 'adventure') return;
+            state.timeLeft = Math.max(0, state.timeLeft - 1);
+            updateStats();
+            // Promote the minute-level once every 60 elapsed seconds
+            const minuteLevel = levelForElapsedMinutes();
+            if (minuteLevel !== state.level) {
+                state.level = minuteLevel;
+                state.spawnMs = spawnDelayForLevel(state.level);
+                showToast(encourageToast, `第 ${state.level} 分鐘！速度 ×1.25`);
+                scheduleSpawn();
+            }
+            if (state.timeLeft <= 0 && state.playMode === 'challenge') {
+                finishGame();
+            }
+        }
+
+        function stopTimers() {
+            clearTimeout(spawnTimer);
+            clearInterval(countdownTimer);
+            stopBackgroundMusic();
+            cancelCollisionCheck();
+            spawnTimer = null;
+            countdownTimer = null;
+        }
+
+        function clearItems() {
+            document.querySelectorAll('.item, .pop-effect').forEach(item => item.remove());
+            state.activeItems.clear();
+        }
+
+        function goBack() {
+            stopTimers();
+            clearItems();
+            state.running = false;
+            state.paused = false;
+            state.transitioning = false;
+            state.playMode = 'challenge';
+            state.adventure = { active: false, levelIndex: 0, title: '' };
+            updateSceneTheme(null);
+            hud.style.display = 'none';
+            pauseOverlay.style.display = 'none';
+            summaryScreen.style.display = 'none';
+            menuScreen.style.display = 'flex';
+            renderMenuMeta();
+            startMenuMusic();
+        }
+
+        function updateSceneTheme(mode) {
+            container.classList.remove('theme-balloon', 'theme-lantern', 'theme-fruit', 'theme-animal', 'theme-vehicle', 'theme-machine', 'theme-alphabet');
+            if (mode) container.classList.add(`theme-${mode}`);
+        }
+
+        function restartGame() {
+            if (!state.mode) return;
+            if (state.playMode === 'adventure') {
+                startAdventure();
+                return;
+            }
+            startGame(state.mode);
+        }
+
+        function setPaused(paused) {
+            if (!state.running) return;
+            state.paused = paused;
+            pauseOverlay.style.display = paused ? 'flex' : 'none';
+            pauseBtn.innerText = paused ? '▶️' : '⏸️';
+            document.querySelectorAll('.item').forEach(item => {
+                const animation = item._fallAnimation;
+                if (!animation) return;
+                if (paused) {
+                    animation.pause();
+                } else {
+                    animation.play();
+                }
+            });
+            if (paused) {
+                clearTimeout(spawnTimer);
+                stopBackgroundMusic();
+            } else {
+                scheduleSpawn();
+                startBackgroundMusic();
+            }
+        }
+
+        function toggleMute() {
+            state.muted = !state.muted;
+            muteBtn.innerText = state.muted ? '🔇' : '🔊';
+            updateMasterVolume();
+        }
+
+        function toggleMusic() {
+            state.musicEnabled = !state.musicEnabled;
+            updateMusicButtons();
+            syncMusicPlayback();
+        }
+
+        function openGuide() {
+            guideModal.style.display = 'flex';
+            guideModal.setAttribute('aria-hidden', 'false');
+            guideBtn.setAttribute('aria-expanded', 'true');
+        }
+
+        function closeGuide() {
+            guideModal.style.display = 'none';
+            guideModal.setAttribute('aria-hidden', 'true');
+            guideBtn.setAttribute('aria-expanded', 'false');
+        }
+
+        function setDifficulty(difficulty) {
+            if (!difficultyData[difficulty]) return;
+            state.difficulty = difficulty;
+            document.querySelectorAll('.difficulty-btn').forEach(button => {
+                const active = button.dataset.difficulty === difficulty;
+                button.classList.toggle('active', active);
+                button.setAttribute('aria-pressed', String(active));
+            });
+            if (state.running) {
+                state.spawnMs = spawnDelayForLevel(state.level);
+                if (state.playMode === 'adventure') {
+                    const level = adventureLevels[state.adventure.levelIndex];
+                    state.mission.goal = adventureGoalFor(level);
+                }
+                showToast(encourageToast, `${difficultyData[difficulty].label}模式`);
+                scheduleSpawn();
+                updateStats();
+            }
+        }
+
+        function setAgeMode(ageMode) {
+            if (!ageData[ageMode]) return;
+            state.ageMode = ageMode;
+            document.querySelectorAll('.age-btn').forEach(button => {
+                const active = button.dataset.age === ageMode;
+                button.classList.toggle('active', active);
+                button.setAttribute('aria-pressed', String(active));
+            });
+            updateStats();
+            if (state.running) {
+                if (state.playMode === 'adventure') {
+                    const level = adventureLevels[state.adventure.levelIndex];
+                    state.timeLeft = 0;
+                    state.mission.goal = adventureGoalFor(level);
+                } else {
+                    state.timeLeft = ageData[ageMode].duration || difficultyData[state.difficulty].duration;
+                }
+                state.spawnMs = spawnDelayForLevel(state.level);
+                scheduleSpawn();
+                updateStats();
+            }
+        }
+
+        function finishGame(reason) {
+            stopTimers();
+            state.running = false;
+            state.paused = false;
+            state.transitioning = false;
+            clearItems();
+            const earnedCoins = Math.max(0, state.score);
+            profile.coins += earnedCoins;
+            profile.bestScore = Math.max(profile.bestScore || 0, state.score);
+            const medals = updateMedals(profile.bestScore);
+            addLeaderboardScore();
+            saveProfile();
+            renderMenuMeta();
+            hud.style.display = 'none';
+            pauseOverlay.style.display = 'none';
+            finalScore.innerText = state.score;
+            finalCombo.innerText = state.bestCombo;
+            finalLevel.innerText = state.level;
+            finalMissed.innerText = state.missed;
+            finalCoins.innerText = `+${earnedCoins}`;
+            if (reason === 'crash') {
+                summaryTitle.innerText = '💥 撞車啦！';
+                summaryMessage.innerText = '車車相撞，遊戲結束！下次要更快點擊喔。';
+            } else {
+                summaryTitle.innerText = state.playMode === 'adventure'
+                    ? '十關冒險完成！'
+                    : state.score >= 40 ? '金色魔法完成！' : '挑戰完成！';
+                summaryMessage.innerText = state.playMode === 'adventure'
+                    ? (medals.length ? `完成旅程，解鎖 ${medals.join('、')}！` : '你完成了整段魔法旅程。')
+                    : medals.length
+                        ? `解鎖 ${medals.join('、')}！`
+                        : state.score >= 40
+                            ? '樂佩的天燈都亮起來了。'
+                            : '再玩一次，下一輪會更亮。';
+            }
+            summaryScreen.style.display = 'flex';
+        }
+
+        function showToast(node, text) {
+            node.innerText = text;
+            node.classList.remove('toast-show');
+            void node.offsetWidth;
+            node.classList.add('toast-show');
+        }
+
+        function updateCombo() {
+            const now = performance.now();
+            state.combo = now - state.lastHitAt <= COMBO_WINDOW_MS ? state.combo + 1 : 1;
+            state.lastHitAt = now;
+            state.bestCombo = Math.max(state.bestCombo, state.combo);
+
+            if (state.combo >= 3) {
+                showToast(comboToast, `${state.combo} 連擊！`);
+            }
+        }
+
+        function maybeLevelUp() {
+            // Challenge mode now levels up purely by elapsed time (see tickCountdown).
+            // Adventure mode keeps the score-based progression.
+            if (state.playMode !== 'adventure') return;
+            const nextLevel = levelForScore(state.score);
+            if (nextLevel !== state.level) {
+                state.level = nextLevel;
+                state.spawnMs = spawnDelayForLevel(state.level);
+                showToast(encourageToast, `第 ${state.level} 關！速度加快`);
+                scheduleSpawn();
+            }
+        }
+
+        function randomEncouragement() {
+            const list = gameData[state.mode].encouragements;
+            return list[Math.floor(Math.random() * list.length)];
+        }
+
+        function spawnItem() {
+            if (!state.running || state.paused || state.transitioning || !state.mode) return;
+
+            const item = document.createElement('div');
+            item.classList.add('item');
+            state.totalSpawn++;
+            state.activeItems.add(item);
+
+            const size = 68 + Math.random() * 38;
+            const itemWidth = (state.mode === 'vehicle' || state.mode === 'machine') ? size * 1.34
+                : state.mode === 'alphabet' ? size * 1.25
+                : state.mode === 'balloon' ? size * 0.92
+                : state.mode === 'lantern' ? size * 1.05
+                : size;
+            const itemHeight = (state.mode === 'vehicle' || state.mode === 'machine') ? size * 0.96
+                : state.mode === 'alphabet' ? size * 1.2
+                : state.mode === 'balloon' ? size * 1.20
+                : state.mode === 'lantern' ? size * 1.25
+                : size;
+            item.style.width = `${itemWidth}px`;
+            item.style.height = `${itemHeight}px`;
+
+            const modeData = gameData[state.mode];
+            let soundType = 'default';
+            let missionKey = '';
+            let fallbackText = '';
+            let fallbackColor = '';
+            let letterChoice = null;
+            let vehicleChoice = null;
+
+            if (modeData.type === 'color') {
+                const color = pickSpawnChoice(modeData);
+                missionKey = color;
+                fallbackColor = color;
+            } else if (modeData.type === 'emoji') {
+                const content = pickSpawnChoice(modeData);
+                missionKey = content;
+                fallbackText = content;
+                if (state.mode === 'fruit') {
+                    item._spokenWord = fruitEnglishNames[content] || '';
+                }
+            } else if (modeData.type === 'letter_word') {
+                letterChoice = pickSpawnChoice(modeData);
+                missionKey = letterChoice.letter;
+                fallbackText = letterChoice.letter;
+            } else {
+                const choice = pickSpawnChoice(modeData);
+                soundType = choice.sound;
+                missionKey = choice.emoji;
+                fallbackText = choice.emoji;
+                item._spokenWord = choice.sound || '';
+                if (state.mode === 'vehicle' || state.mode === 'machine') {
+                    vehicleChoice = choice;
+                }
+            }
+
+            let startX, startY, endTransform;
+            if (vehicleChoice && state.mode === 'machine') {
+                // 2.5D wandering across the construction site: the machine enters one side,
+                // meanders through a few waypoints (changing depth = vertical position), and
+                // exits the far side. Nearer the bottom = closer = bigger (depth scale).
+                const dir = vehicleChoice.direction;
+                const goingRight = dir.indexOf('left-right') !== -1;
+                const yFar = window.innerHeight * 0.46;                                   // back of the site (smaller)
+                const yNear = window.innerHeight - itemHeight - window.innerHeight * 0.05; // front of the site (bigger)
+                const depthScale = (y) => {
+                    const t = Math.max(0, Math.min(1, (y - yFar) / Math.max(1, yNear - yFar)));
+                    return 0.72 + t * 0.42; // 0.72 (far) .. 1.14 (near)
+                };
+                startX = goingRight ? -itemWidth : window.innerWidth + itemWidth;
+                const endX = goingRight ? window.innerWidth + itemWidth : -itemWidth;
+                startY = yFar + Math.random() * (yNear - yFar);
+                // 3 interior waypoints: x progresses across; y wanders within the work band.
+                const pts = [{ x: startX, y: startY }];
+                for (let k = 1; k <= 3; k++) {
+                    const tx = k / 4;
+                    const wx = startX + (endX - startX) * tx + (Math.random() * 80 - 40);
+                    const wy = yFar + Math.random() * (yNear - yFar);
+                    pts.push({ x: wx, y: wy });
+                }
+                pts.push({ x: endX, y: yFar + Math.random() * (yNear - yFar) });
+                // Build WAAPI keyframes relative to the start position, with per-point depth scale.
+                item._machineKeyframes = pts.map((p, i) => ({
+                    transform: `translate(${(p.x - startX).toFixed(1)}px, ${(p.y - startY).toFixed(1)}px) scale(${depthScale(p.y).toFixed(3)})`,
+                    offset: i / (pts.length - 1)
+                }));
+            } else if (vehicleChoice) {
+                const dir = vehicleChoice.direction;
+                // Y bands tuned to the scene: sky region (top), ground region (just above grass line)
+                const groundY = window.innerHeight - itemHeight - Math.max(20, window.innerHeight * (0.04 + Math.random() * 0.06));
+                const skyY = window.innerHeight * (0.07 + Math.random() * 0.14);
+                if (dir === 'ground-left-right' || dir === 'left-right') {
+                    startX = -itemWidth;
+                    startY = groundY;
+                    endTransform = `translateX(${window.innerWidth + itemWidth * 2}px) translateY(0px) rotate(0deg)`;
+                } else if (dir === 'ground-right-left' || dir === 'right-left') {
+                    startX = window.innerWidth + itemWidth;
+                    startY = groundY;
+                    endTransform = `translateX(-${window.innerWidth + itemWidth * 2}px) translateY(0px) rotate(0deg)`;
+                } else if (dir === 'sky-left-right') {
+                    startX = -itemWidth;
+                    startY = skyY;
+                    endTransform = `translateX(${window.innerWidth + itemWidth * 2}px) translateY(0px) rotate(0deg)`;
+                } else if (dir === 'sky-right-left') {
+                    startX = window.innerWidth + itemWidth;
+                    startY = skyY;
+                    endTransform = `translateX(-${window.innerWidth + itemWidth * 2}px) translateY(0px) rotate(0deg)`;
+                } else {
+                    // bottom-up (rocket)
+                    const maxX = Math.max(0, window.innerWidth - itemWidth - 24);
+                    startX = 12 + Math.random() * maxX;
+                    startY = window.innerHeight + itemHeight;
+                    endTransform = `translateX(0px) translateY(-${window.innerHeight + itemHeight * 2}px) rotate(${(Math.random() * 10 - 5).toFixed(1)}deg)`;
+                }
+            } else if (state.mode === 'fruit') {
+                // Fruit-ninja launch: pick one of 5 horizontal lanes with a centre-heavy
+                // probability distribution, then arc up to that lane's peak and fall back.
+                const zonesPx = [0.15, 0.35, 0.50, 0.65, 0.85].map(p => p * window.innerWidth);
+                const zoneWeights = [0.10, 0.18, 0.40, 0.22, 0.10];
+                let pickRoll = Math.random();
+                let zoneIdx = zonesPx.length - 1;
+                for (let i = 0; i < zoneWeights.length; i++) {
+                    if (pickRoll < zoneWeights[i]) { zoneIdx = i; break; }
+                    pickRoll -= zoneWeights[i];
+                }
+                const peakX = zonesPx[zoneIdx] + (Math.random() * 80 - 40);
+                const peakY = window.innerHeight * (0.08 + Math.random() * 0.16);
+                startX = Math.max(40, Math.min(window.innerWidth - itemWidth - 40, peakX + (Math.random() * 220 - 110)));
+                startY = window.innerHeight + itemHeight;
+                const endX = 2 * peakX - startX;
+                item._fruitArc = { startX, startY, peakX, peakY, endX };
+            } else {
+                const maxX = Math.max(0, window.innerWidth - itemWidth - 24);
+                startX = 12 + Math.random() * maxX;
+                // Balloons & sky lanterns float up from below the viewport; everything else falls in from above.
+                startY = (state.mode === 'balloon' || state.mode === 'lantern') ? window.innerHeight + itemHeight : -itemHeight;
+            }
+            item.style.left = `${startX}px`;
+            item.style.top = `${startY}px`;
+
+            if (letterChoice) {
+                applyLetterItem(item, letterChoice, size);
+                item._spokenWord = letterChoice.word;
+                item._spokenLetter = letterChoice.letter;
+            } else if (fallbackColor) {
+                // Always render balloons with the realistic CSS style (no sprite),
+                // so every color shares the same glossy egg + knot + string look.
+                item.classList.add('balloon-style');
+                const body = document.createElement('span');
+                body.className = 'balloon-body';
+                body.style.backgroundColor = fallbackColor;
+                item.appendChild(body);
+                const string = document.createElement('span');
+                string.className = 'balloon-string';
+                item.appendChild(string);
+            } else if (vehicleChoice) {
+                // Vehicles get a flip-aware wrapper so the sprite/emoji can face
+                // the direction of travel without fighting WAAPI's translate.
+                applyVehicleArt(item, vehicleChoice, size);
+            } else if (!applySpriteAsset(item, missionKey)) {
+                item.innerText = fallbackText;
+                item.classList.add('emoji-style');
+                item.style.fontSize = `${size * 0.8}px`;
+            }
+            if (fallbackColor) {
+                item._spokenWord = colorEnglishNames[fallbackColor] || '';
+            }
+            if (vehicleChoice) {
+                item._spokenWord = vehicleChoice.english;
+            }
+            item._missionKey = missionKey;
+
+            const endY = window.innerHeight - itemHeight - 22;
+            const endRotation = state.mode === 'alphabet' ? (Math.random() * 20 - 10) : (Math.random() * 60 - 30);
+            let animation;
+            if (state.mode === 'machine' && item._machineKeyframes) {
+                // Wandering 2.5D path across the site (slower than straight traffic).
+                animation = item.animate(item._machineKeyframes, {
+                    duration: fallDurationForLevel(state.level) * 1.6,
+                    easing: 'ease-in-out'
+                });
+            } else if (vehicleChoice) {
+                animation = item.animate([
+                    { transform: 'translateX(0px) translateY(0px) rotate(0deg)' },
+                    { transform: endTransform }
+                ], {
+                    duration: fallDurationForLevel(state.level),
+                    easing: 'linear'
+                });
+            } else if (state.mode === 'lantern') {
+                // Sky lanterns drift upward while swaying left-right in an S-curve,
+                // rising a touch slower than balloons for a serene festival feel.
+                const rise = window.innerHeight + itemHeight * 2;
+                const amp = 28 + Math.random() * 34;
+                const d = Math.random() < 0.5 ? 1 : -1;
+                animation = item.animate([
+                    { transform: 'translateY(0px) translateX(0px) rotate(0deg)' },
+                    { transform: `translateY(-${rise * 0.2}px) translateX(${amp * d}px) rotate(${5 * d}deg)`, offset: 0.2 },
+                    { transform: `translateY(-${rise * 0.4}px) translateX(${-amp * d}px) rotate(${-5 * d}deg)`, offset: 0.4 },
+                    { transform: `translateY(-${rise * 0.6}px) translateX(${amp * d}px) rotate(${5 * d}deg)`, offset: 0.6 },
+                    { transform: `translateY(-${rise * 0.8}px) translateX(${-amp * d}px) rotate(${-5 * d}deg)`, offset: 0.8 },
+                    { transform: `translateY(-${rise}px) translateX(0px) rotate(0deg)` }
+                ], {
+                    duration: fallDurationForLevel(state.level) * 1.2,
+                    easing: 'ease-in-out'
+                });
+            } else if (state.mode === 'balloon') {
+                // Balloons drift upward off the top of the screen, with a gentle horizontal sway.
+                const driftX = Math.random() * 60 - 30;
+                animation = item.animate([
+                    { transform: 'translateY(0px) translateX(0px) rotate(0deg)' },
+                    { transform: `translateY(-${window.innerHeight + itemHeight * 2}px) translateX(${driftX}px) rotate(${endRotation}deg)` }
+                ], {
+                    duration: fallDurationForLevel(state.level),
+                    easing: 'linear'
+                });
+            } else if (state.mode === 'fruit' && item._fruitArc) {
+                // Parabolic toss: ease-out on the way up, ease-in on the way back down.
+                const arc = item._fruitArc;
+                const peakDX = arc.peakX - arc.startX;
+                const peakDY = arc.peakY - arc.startY;
+                const endDX = arc.endX - arc.startX;
+                animation = item.animate([
+                    { transform: 'translateX(0px) translateY(0px) rotate(0deg)', easing: 'ease-out' },
+                    { transform: `translateX(${peakDX}px) translateY(${peakDY}px) rotate(${endRotation * 0.5}deg)`, offset: 0.5, easing: 'ease-in' },
+                    { transform: `translateX(${endDX}px) translateY(0px) rotate(${endRotation}deg)` }
+                ], {
+                    duration: fallDurationForLevel(state.level),
+                    easing: 'linear'
+                });
+            } else {
+                animation = item.animate([
+                    { transform: 'translateY(0px) rotate(0deg)' },
+                    { transform: `translateY(${window.innerHeight}px) rotate(${endRotation}deg)` }
+                ], {
+                    duration: fallDurationForLevel(state.level),
+                    easing: 'linear'
+                });
+            }
+
+            item._fallAnimation = animation;
+            item._missed = false;
+
+            animation.onfinish = () => {
+                if (!item.parentElement || item._missed) return;
+                item._missed = true;
+                state.missed++;
+                state.combo = 0;
+                updateStats();
+                animation.cancel();
+                if (state.mode === 'vehicle' || state.mode === 'machine' || state.mode === 'balloon' || state.mode === 'lantern' || state.mode === 'fruit') {
+                    // Already drifted / fell off-screen — no extra miss animation needed.
+                    removeItem(item);
+                } else {
+                    item.style.top = `${endY}px`;
+                    item.classList.add(modeData.missClass);
+                    setTimeout(() => removeItem(item), 800);
+                }
+            };
+
+            item.addEventListener('pointerdown', (event) => {
+                handleInteract(event, item, soundType, Math.max(itemWidth, itemHeight), modeData);
+            });
+
+            container.appendChild(item);
+            updateStats();
+
+            if (state.mode === 'vehicle') {
+                playVehicleSound(soundType);
+            }
+        }
+
+        function handleInteract(event, item, soundType, size, modeData) {
+            if (!state.running || state.paused || item._missed) return;
+            event.preventDefault();
+            event.stopPropagation();
+            ensureAudioReady();
+
+            if (state.mode === 'animal') {
+                playAnimalSound(soundType);
+                if (item._spokenWord) speakEnglishWord(item._spokenWord);
+            } else if (state.mode === 'vehicle') {
+                playVehicleSound(soundType);
+                if (item._spokenWord) speakEnglishWord(item._spokenWord);
+            } else if (state.mode === 'machine') {
+                // Real recorded construction-machine sound, then say the English name.
+                playSfx(`machine-${soundType}`);
+                if (item._spokenWord) setTimeout(() => speakEnglishWord(item._spokenWord), 220);
+            } else if (state.mode === 'alphabet') {
+                playLetterChime(item._spokenLetter);
+                speakLetterAndWord(item._spokenLetter, item._spokenWord);
+            } else if (state.mode === 'balloon') {
+                playBalloonPop();
+                if (item._spokenWord) {
+                    // Let the pop sound finish first, THEN say the colour name.
+                    const colorWord = item._spokenWord;
+                    setTimeout(() => speakEnglishWord(colorWord), 250);
+                }
+            } else if (state.mode === 'lantern') {
+                // Tap gives the lantern a whoosh boost upward (handled in the tail below).
+                playLanternWhoosh();
+            } else if (state.mode === 'fruit') {
+                // Fruit mode is swipe-only — taps without movement are intentionally ignored.
+                return;
+            } else {
+                playPopSound();
+            }
+
+            const rect = item.getBoundingClientRect();
+            showPopText(rect.left, rect.top, size, item._spokenWord || modeData.popText);
+
+            if (ageData[state.ageMode].comboEnabled) {
+                updateCombo();
+            } else {
+                state.combo = 0;
+            }
+
+            let gained = ageData[state.ageMode].comboEnabled && state.combo >= 5 ? 2 : 1;
+            if (state.activePowerups.magnetHits > 0) {
+                state.activePowerups.magnetHits--;
+                gained += 1;
+            }
+            state.score += gained;
+            updateMissionProgress(item._missionKey);
+            maybeLevelUp();
+
+            if (state.score % 7 === 0 || state.combo === 1) {
+                showToast(encourageToast, randomEncouragement());
+            }
+
+            if (state.mode === 'lantern') {
+                boostLantern(item);   // whoosh up + fade, removes itself when done
+            } else {
+                removeItem(item);
+            }
+            updateStats();
+        }
+
+        function boostLantern(item) {
+            // Pin the lantern to its current on-screen spot, then send it whooshing up
+            // off the top with a fade — a satisfying "released" feel on tap.
+            const cRect = container.getBoundingClientRect();
+            const rect = item.getBoundingClientRect();
+            if (item._fallAnimation) { try { item._fallAnimation.cancel(); } catch (e) { /* ignore */ } }
+            item.style.left = `${rect.left - cRect.left}px`;
+            item.style.top = `${rect.top - cRect.top}px`;
+            const travel = rect.bottom + 180;
+            const boost = item.animate([
+                { transform: 'translateY(0px) scale(1)', opacity: 1 },
+                { transform: `translateY(-${travel}px) scale(0.6)`, opacity: 0 }
+            ], { duration: 700, easing: 'cubic-bezier(0.3, 0, 0.2, 1)' });
+            item._fallAnimation = boost;
+            boost.onfinish = () => removeItem(item);
+        }
+
+        function updateMissionProgress(key) {
+            if (!state.mission || state.mission.complete || key !== state.mission.key) return;
+            state.mission.count++;
+            if (state.mission.count >= state.mission.goal) {
+                state.mission.complete = true;
+                state.score += state.ageMode === 'toddler' ? 3 : 5;
+                showToast(missionToast, '任務完成！');
+                if (state.playMode === 'adventure') completeAdventureLevel();
+            } else {
+                showToast(missionToast, `找到 ${state.mission.label}`);
+            }
+        }
+
+        function sliceFruit(item) {
+            if (!state.running || state.paused || item._sliced || item._missed) return;
+            item._sliced = true;
+            ensureAudioReady();
+            if (item._fallAnimation) item._fallAnimation.pause();
+
+            const sprite = spriteCellForKey(item._missionKey);
+            if (sprite) {
+                const basePath = sprite.file.replace(/\.png$/, '');
+                const wholeImg = item.querySelector('.sprite-image');
+                if (wholeImg) wholeImg.style.display = 'none';
+                const halfL = document.createElement('span');
+                halfL.className = 'fruit-half fruit-half-left';
+                halfL.style.setProperty('--half-image', `url("${basePath}-half-left.png")`);
+                item.appendChild(halfL);
+                const halfR = document.createElement('span');
+                halfR.className = 'fruit-half fruit-half-right';
+                halfR.style.setProperty('--half-image', `url("${basePath}-half-right.png")`);
+                item.appendChild(halfR);
+            }
+
+            playSliceSound();
+            if (item._spokenWord) speakEnglishWord(item._spokenWord);
+
+            const rect = item.getBoundingClientRect();
+            showPopText(rect.left, rect.top, Math.max(rect.width, rect.height), item._spokenWord || 'Yum!');
+
+            if (ageData[state.ageMode].comboEnabled) {
+                updateCombo();
+            } else {
+                state.combo = 0;
+            }
+            let gained = ageData[state.ageMode].comboEnabled && state.combo >= 5 ? 2 : 1;
+            if (state.activePowerups.magnetHits > 0) {
+                state.activePowerups.magnetHits--;
+                gained += 1;
+            }
+            state.score += gained;
+            updateMissionProgress(item._missionKey);
+            maybeLevelUp();
+            if (state.score % 7 === 0 || state.combo === 1) {
+                showToast(encourageToast, randomEncouragement());
+            }
+            updateStats();
+
+            setTimeout(() => removeItem(item), 700);
+        }
+
+        function spawnSliceTrail(x, y) {
+            const dot = document.createElement('div');
+            dot.className = 'slice-trail';
+            dot.style.left = `${x - 7}px`;
+            dot.style.top = `${y - 7}px`;
+            container.appendChild(dot);
+            setTimeout(() => dot.remove(), 420);
+        }
+
+        function removeItem(item) {
+            if (!item) return;
+            if (item._fallAnimation) item._fallAnimation.cancel();
+            state.activeItems.delete(item);
+            if (item.parentElement) item.remove();
+        }
+
+        function showPopText(x, y, size, text) {
+            const pop = document.createElement('div');
+            pop.innerText = text;
+            pop.classList.add('pop-effect');
+            pop.style.left = `${x}px`;
+            pop.style.top = `${y}px`;
+            pop.style.width = `${size}px`;
+            pop.style.height = `${size}px`;
+            container.appendChild(pop);
+            setTimeout(() => pop.remove(), 420);
+        }
+
+        function renderGameToText() {
+            const items = [...document.querySelectorAll('.item')].slice(0, 8).map((item) => {
+                const rect = item.getBoundingClientRect();
+                return {
+                    text: item.dataset.label || item.innerText || item.style.backgroundColor || 'balloon',
+                    spriteKey: item.dataset.spriteKey || '',
+                    x: Math.round(rect.left + rect.width / 2),
+                    y: Math.round(rect.top + rect.height / 2),
+                    size: Math.round(rect.width)
+                };
+            });
+            return JSON.stringify({
+                note: 'origin is top-left; x right, y down',
+                screen: menuScreen.style.display !== 'none' ? 'menu' : summaryScreen.style.display !== 'none' ? 'summary' : state.paused ? 'paused' : 'game',
+                mode: state.mode,
+                score: state.score,
+                timeLeft: state.timeLeft,
+                combo: state.combo,
+                bestCombo: state.bestCombo,
+                level: state.level,
+                playMode: state.playMode,
+                adventure: state.adventure,
+                transitioning: state.transitioning,
+                difficulty: state.difficulty,
+                difficultyLabel: difficultyData[state.difficulty].label,
+                ageMode: state.ageMode,
+                ageLabel: ageData[state.ageMode].label,
+                mission: state.mission,
+                activePowerups: state.activePowerups,
+                missed: state.missed,
+                muted: state.muted,
+                musicEnabled: state.musicEnabled,
+                guideOpen: guideModal.style.display === 'flex',
+                music: {
+                    tracks: [...document.querySelectorAll('audio')].map(audio => audio.getAttribute('src')),
+                    menuPaused: menuMusic.paused,
+                    gamePaused: bgMusic.paused
+                },
+                pwa: {
+                    standalone: window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true,
+                    serviceWorkerSupported: 'serviceWorker' in navigator,
+                    serviceWorkerControlled: Boolean(navigator.serviceWorker && navigator.serviceWorker.controller),
+                    manifestHref: document.querySelector('link[rel="manifest"]')?.getAttribute('href') || ''
+                },
+                profile: {
+                    coins: profile.coins,
+                    bestScore: profile.bestScore,
+                    inventory: profile.inventory,
+                    medals: profile.medals,
+                    leaderboard: profile.leaderboard
+                },
+                activeItems: items
+            });
+        }
+
+        window.render_game_to_text = renderGameToText;
+        window.advanceTime = function advanceTime() {
+            return renderGameToText();
+        };
+        window.__gameState = state;
+
+        function registerServiceWorker() {
+            if (!('serviceWorker' in navigator)) return;
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+            });
+        }
+
+        document.querySelectorAll('.option-btn').forEach(button => {
+            button.addEventListener('pointerdown', () => startGame(button.dataset.mode));
+        });
+        adventureStartBtn.addEventListener('pointerdown', startAdventure);
+        document.querySelectorAll('.difficulty-btn').forEach(button => {
+            button.addEventListener('pointerdown', () => setDifficulty(button.dataset.difficulty));
+        });
+        document.querySelectorAll('.age-btn').forEach(button => {
+            button.addEventListener('pointerdown', () => setAgeMode(button.dataset.age));
+        });
+        pauseBtn.addEventListener('pointerdown', () => setPaused(!state.paused));
+        restartBtn.addEventListener('pointerdown', restartGame);
+        backBtn.addEventListener('pointerdown', goBack);
+        resumeBtn.addEventListener('pointerdown', () => setPaused(false));
+        pauseRestartBtn.addEventListener('pointerdown', restartGame);
+        summaryRestartBtn.addEventListener('pointerdown', restartGame);
+        summaryMenuBtn.addEventListener('pointerdown', goBack);
+        musicBtn.addEventListener('pointerdown', toggleMusic);
+        musicMenuBtn.addEventListener('pointerdown', toggleMusic);
+        guideBtn.addEventListener('pointerdown', openGuide);
+        guideCloseBtn.addEventListener('pointerdown', closeGuide);
+        guideModal.addEventListener('pointerdown', (event) => {
+            if (event.target === guideModal) closeGuide();
+        });
+        muteBtn.addEventListener('pointerdown', toggleMute);
+
+        // Restore saved audio preferences before wiring up sliders
+        if (profile.audio) {
+            if (typeof profile.audio.sfxVolume === 'number') state.sfxVolume = profile.audio.sfxVolume;
+            if (typeof profile.audio.voiceVolume === 'number') state.voiceVolume = profile.audio.voiceVolume;
+            else if (typeof profile.audio.sfxVolume === 'number') state.voiceVolume = profile.audio.sfxVolume; // migration: pre-split saves
+            if (typeof profile.audio.musicVolume === 'number') state.musicVolume = profile.audio.musicVolume;
+            if (typeof profile.audio.muted === 'boolean') state.muted = profile.audio.muted;
+            if (typeof profile.audio.musicEnabled === 'boolean') state.musicEnabled = profile.audio.musicEnabled;
+            muteBtn.innerText = state.muted ? '🔇' : '🔊';
+        }
+
+        // Pair each volume slider on the home menu with its twin inside the pause overlay,
+        // so adjustments on either side stay in sync via syncVolumeUI().
+        const musicVolumeInput = document.getElementById('music-volume');
+        const musicVolumeValue = document.getElementById('music-volume-value');
+        const sfxVolumeInput = document.getElementById('sfx-volume');
+        const sfxVolumeValue = document.getElementById('sfx-volume-value');
+        const sfxTestBtn = document.getElementById('sfx-test-btn');
+        const voiceVolumeInput = document.getElementById('voice-volume');
+        const voiceVolumeValue = document.getElementById('voice-volume-value');
+        const voiceTestBtn = document.getElementById('voice-test-btn');
+        const pauseMusicVolumeInput = document.getElementById('pause-music-volume');
+        const pauseMusicVolumeValue = document.getElementById('pause-music-volume-value');
+        const pauseSfxVolumeInput = document.getElementById('pause-sfx-volume');
+        const pauseSfxVolumeValue = document.getElementById('pause-sfx-volume-value');
+        const pauseVoiceVolumeInput = document.getElementById('pause-voice-volume');
+        const pauseVoiceVolumeValue = document.getElementById('pause-voice-volume-value');
+
+        function syncVolumeUI() {
+            const m = Math.round(state.musicVolume * 100);
+            const s = Math.round(state.sfxVolume * 100);
+            const v = Math.round(state.voiceVolume * 100);
+            musicVolumeInput.value = String(m);
+            musicVolumeValue.innerText = String(m);
+            sfxVolumeInput.value = String(s);
+            sfxVolumeValue.innerText = String(s);
+            voiceVolumeInput.value = String(v);
+            voiceVolumeValue.innerText = String(v);
+            pauseMusicVolumeInput.value = String(m);
+            pauseMusicVolumeValue.innerText = String(m);
+            pauseSfxVolumeInput.value = String(s);
+            pauseSfxVolumeValue.innerText = String(s);
+            pauseVoiceVolumeInput.value = String(v);
+            pauseVoiceVolumeValue.innerText = String(v);
+        }
+
+        syncVolumeUI();
+
+        function handleMusicVolumeInput(event) {
+            state.musicVolume = Math.max(0, Math.min(1, Number(event.target.value) / 100));
+            syncVolumeUI();
+            updateMusicVolumes();
+        }
+        function handleSfxVolumeInput(event) {
+            state.sfxVolume = Math.max(0, Math.min(1, Number(event.target.value) / 100));
+            syncVolumeUI();
+            updateMasterVolume();
+        }
+        function handleVoiceVolumeInput(event) {
+            state.voiceVolume = Math.max(0, Math.min(1, Number(event.target.value) / 100));
+            syncVolumeUI();
+        }
+
+        musicVolumeInput.addEventListener('input', handleMusicVolumeInput);
+        musicVolumeInput.addEventListener('change', saveAudioPrefs);
+        pauseMusicVolumeInput.addEventListener('input', handleMusicVolumeInput);
+        pauseMusicVolumeInput.addEventListener('change', saveAudioPrefs);
+
+        sfxVolumeInput.addEventListener('input', handleSfxVolumeInput);
+        sfxVolumeInput.addEventListener('change', () => {
+            saveAudioPrefs();
+            initAudio();
+            playSfx('balloon-pop');
+        });
+        pauseSfxVolumeInput.addEventListener('input', handleSfxVolumeInput);
+        pauseSfxVolumeInput.addEventListener('change', () => {
+            saveAudioPrefs();
+            initAudio();
+            playSfx('balloon-pop');
+        });
+
+        voiceVolumeInput.addEventListener('input', handleVoiceVolumeInput);
+        voiceVolumeInput.addEventListener('change', () => {
+            saveAudioPrefs();
+            initAudio();
+            speakLetterAndWord('A', 'Apple');
+        });
+        pauseVoiceVolumeInput.addEventListener('input', handleVoiceVolumeInput);
+        pauseVoiceVolumeInput.addEventListener('change', () => {
+            saveAudioPrefs();
+            initAudio();
+            speakLetterAndWord('A', 'Apple');
+        });
+
+        sfxTestBtn.addEventListener('pointerdown', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            initAudio();
+            // Cycle through a few SFX so the level slider preview covers different clips.
+            playSfx('balloon-pop');
+            setTimeout(() => playSfx('animal-dog'), 350);
+            setTimeout(() => playSfx('vehicle-police'), 1100);
+        });
+
+        voiceTestBtn.addEventListener('pointerdown', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            initAudio();
+            playLetterChime('A');
+            speakLetterAndWord('A', 'Apple');
+        });
+
+        // Wrap toggle functions so they also persist
+        const originalToggleMute = toggleMute;
+        toggleMute = function () {
+            originalToggleMute();
+            saveAudioPrefs();
+        };
+        muteBtn.removeEventListener('pointerdown', originalToggleMute);
+        muteBtn.addEventListener('pointerdown', toggleMute);
+
+        const originalToggleMusic = toggleMusic;
+        toggleMusic = function () {
+            originalToggleMusic();
+            saveAudioPrefs();
+        };
+        musicBtn.removeEventListener('pointerdown', originalToggleMusic);
+        musicMenuBtn.removeEventListener('pointerdown', originalToggleMusic);
+        musicBtn.addEventListener('pointerdown', toggleMusic);
+        musicMenuBtn.addEventListener('pointerdown', toggleMusic);
+
+        updateMusicButtons();
+        setDifficulty(state.difficulty);
+        setAgeMode(state.ageMode);
+        renderMenuMeta();
+        startMenuMusic();
+        updateMusicVolumes();
+
+        // Prime audio + speech on the very first user gesture (required for iOS/Safari)
+        const firstGestureInit = () => {
+            initAudio();
+            // Unlock the two gameplay tracks while inside this gesture so the ABC track
+            // can also start later from an adventure level change (a setTimeout, not a
+            // gesture). CRITICAL: pause SYNCHRONOUSLY right after play() — do NOT defer the
+            // pause to the play() promise's .then(). A deferred pause resolves a moment
+            // later, AFTER startBackgroundMusic() (run by the same click's button handler)
+            // has started the real track, and would immediately pause it again — that race
+            // is what silenced ALL background music. The synchronous pause finishes before
+            // the button handler runs, so it unlocks without clobbering real playback.
+            [bgMusic, abcMusic].forEach((el) => {
+                try {
+                    el.muted = true;
+                    const p = el.play();
+                    if (p && typeof p.catch === 'function') p.catch(() => {});
+                    el.pause();
+                    el.currentTime = 0;
+                    el.muted = false;
+                } catch (e) { el.muted = false; }
+            });
+        };
+        document.addEventListener('pointerdown', firstGestureInit, { capture: true, once: true });
+        document.addEventListener('keydown', firstGestureInit, { once: true });
+
+        document.addEventListener('pointerdown', syncMusicPlayback, { capture: true, once: true });
+        document.addEventListener('keydown', syncMusicPlayback, { once: true });
+
+        // iOS PWA suspends audio + speech whenever the app backgrounds. Resume
+        // them as soon as the user comes back so the next click/swipe actually
+        // makes a sound.
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                ensureAudioReady();
+            }
+        });
+        window.addEventListener('pageshow', () => ensureAudioReady());
+        window.addEventListener('focus', () => ensureAudioReady());
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && guideModal.style.display === 'flex') closeGuide();
+            if (event.key.toLowerCase() === 'm') toggleMute();
+            if (event.key.toLowerCase() === 'b') toggleMusic();
+            if (event.key.toLowerCase() === 'p') setPaused(!state.paused);
+            if (event.key.toLowerCase() === 'r') restartGame();
+        });
+
+        document.body.addEventListener('touchmove', function(e) {
+            if (e.target.closest('#menu-screen, .guide-dialog, #summary-screen, #pause-overlay')) return;
+            e.preventDefault();
+        }, { passive: false });
+
+        // Fruit Ninja-style swipe detection for fruit mode.
+        // Plain taps do nothing in fruit mode — the player must drag their pointer
+        // across a fruit before it counts as a slice.
+        let swipeState = null;
+        const SWIPE_MIN_DISTANCE = 20;
+        const SLICE_TRAIL_STEP = 18; // pixels between trail dots
+
+        container.addEventListener('pointerdown', (event) => {
+            if (state.mode !== 'fruit' || !state.running || state.paused) return;
+            swipeState = {
+                startX: event.clientX,
+                startY: event.clientY,
+                lastTrailX: event.clientX,
+                lastTrailY: event.clientY,
+                triggered: false,
+                sliced: new Set()
+            };
+        });
+
+        container.addEventListener('pointermove', (event) => {
+            if (!swipeState || state.mode !== 'fruit') return;
+            const dx = event.clientX - swipeState.startX;
+            const dy = event.clientY - swipeState.startY;
+            const distance = Math.hypot(dx, dy);
+            if (!swipeState.triggered && distance < SWIPE_MIN_DISTANCE) return;
+            swipeState.triggered = true;
+            // Sparkle trail follows the finger after the swipe threshold is crossed.
+            const tdx = event.clientX - swipeState.lastTrailX;
+            const tdy = event.clientY - swipeState.lastTrailY;
+            if (Math.hypot(tdx, tdy) >= SLICE_TRAIL_STEP) {
+                spawnSliceTrail(event.clientX, event.clientY);
+                swipeState.lastTrailX = event.clientX;
+                swipeState.lastTrailY = event.clientY;
+            }
+            container.querySelectorAll('.item').forEach((fruit) => {
+                if (swipeState.sliced.has(fruit) || fruit._missed || fruit._sliced) return;
+                const r = fruit.getBoundingClientRect();
+                if (event.clientX >= r.left && event.clientX <= r.right &&
+                    event.clientY >= r.top && event.clientY <= r.bottom) {
+                    swipeState.sliced.add(fruit);
+                    sliceFruit(fruit);
+                }
+            });
+        });
+
+        const endSwipe = () => { swipeState = null; };
+        container.addEventListener('pointerup', endSwipe);
+        container.addEventListener('pointercancel', endSwipe);
+        container.addEventListener('pointerleave', endSwipe);
+
+        registerServiceWorker();
+    </script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b1f3a" />
+    <title>星界旅人 Astral Voyager</title>
+    <style>
+      html, body {
+        margin: 0;
+        height: 100%;
+        background: #14141f;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      }
+      canvas {
+        box-shadow: 0 0 24px rgba(0, 0, 0, 0.6);
+        border-radius: 4px;
+      }
+      [data-world-home] {
+        position: fixed;
+        z-index: 1;
+        top: max(8px, env(safe-area-inset-top));
+        left: max(8px, env(safe-area-inset-left));
+        padding: 10px 12px;
+        border: 1px solid #7894b0;
+        border-radius: 8px;
+        background: #101b2d;
+        color: #fff4d1;
+        font-size: 14px;
+        text-decoration: none;
+      }
+      [data-world-home]:focus-visible { outline: 2px solid #ffe082; }
+    </style>
+  </head>
+  <body>
+    <a data-world-home href="../../" hidden>← 返回遊戲世界</a>
+    <div id="game"></div>
+    <script>
+      if (/\/games\/magic-rpg\/(?:index\.html)?$/.test(location.pathname)) {
+        document.querySelector("[data-world-home]").hidden = false;
+      }
+    </script>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

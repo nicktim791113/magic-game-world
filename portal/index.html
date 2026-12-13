@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#10162e">
+  <meta name="description" content="從魔法遊戲世界的八扇傳送門，進入闖關、料理、益智和反應遊戲。">
+  <title>魔法遊戲世界</title>
+  <link rel="manifest" href="./world.webmanifest">
+  <link rel="icon" href="./art/world-192.png">
+  <link rel="apple-touch-icon" href="./art/world-192.png">
+  <link rel="stylesheet" href="./world.css">
+  <script src="./world.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-content">
+      <a class="brand" href="./">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <path fill="currentColor" d="M20 1l2.7 15.2L39 20l-16.3 3.8L20 39l-2.7-15.2L1 20l16.3-3.8L20 1z"/>
+          <path fill="none" stroke="currentColor" stroke-linecap="round" d="m10 10 20 20m0-20L10 30"/>
+        </svg>
+        <span>魔法遊戲世界</span>
+      </a>
+      <button class="install-button" type="button" id="install-world" hidden>安裝遊戲世界</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="world-title">
+      <img class="hero-art" src="./art/portal.webp" alt="" width="1536" height="1024" fetchpriority="high">
+      <div class="hero-copy">
+        <h1 id="world-title">魔法遊戲世界</h1>
+        <p>選一扇傳送門，開啟你的下一場冒險。</p>
+      </div>
+    </section>
+
+    <section class="portals" aria-labelledby="portal-title">
+      <h2 id="portal-title">遊戲傳送門</h2>
+      <div class="portal-grid">
+        <!--GAME_PORTALS-->
+      </div>
+    </section>
+  </main>
+
+  <dialog class="install-dialog" id="install-help" aria-labelledby="install-title">
+    <h2 id="install-title">安裝遊戲世界</h2>
+    <p>在 Chrome 或 Edge 開啟瀏覽器選單，選擇「安裝應用程式」或「新增至主畫面」。在 iPhone 或 iPad 的 Safari，從分享選單選擇「加入主畫面」。</p>
+    <p>第一次請連線開啟想玩的遊戲，讓瀏覽器儲存可供離線使用的素材。</p>
+    <form method="dialog">
+      <button class="install-button" type="submit">關閉</button>
+    </form>
+  </dialog>
+</body>
+</html>

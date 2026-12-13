@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Magic Fruit Splash Breaker 🍉</title>
+  <meta name="description" content="可愛主題的網頁打磚塊遊戲：滑動擋板，打掉磚塊、水球與水果，清光 5 個關卡！" />
+  <meta name="theme-color" content="#ff7043" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Fruit Breaker" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- 頂部 HUD -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-left">
+        <span id="level-badge" class="badge">第 1 關</span>
+        <span id="score-badge" class="badge">分數 0</span>
+      </div>
+      <div class="hud-right">
+        <span id="equipped-badge" class="badge equipped hidden">🛡</span>
+        <span id="lives-badge" class="badge lives">⚪⚪⚪⚪⚪</span>
+        <span id="hud-money" class="badge money">💰0</span>
+        <button id="mute-btn" class="icon-btn" aria-label="切換音效">🔊</button>
+      </div>
+    </header>
+
+    <!-- 庫存按鈕列（遊戲中顯示，點即用） -->
+    <div id="inventory-bar" class="inventory-bar hidden"></div>
+
+    <!-- 主畫面 / 遊戲畫布 -->
+    <main id="stage">
+      <canvas id="game-canvas" width="540" height="900"></canvas>
+
+      <!-- 開始畫面 -->
+      <section id="title-screen" class="overlay">
+        <h1 class="title">🧱🍉 Magic Fruit<br/>Splash Breaker 💧</h1>
+        <p class="subtitle">滑動擋板、打掉磚塊、水球與水果！</p>
+        <div class="mode-buttons">
+          <button class="big-btn easy" data-mode="easy">
+            <span class="emoji">🌈</span>
+            <span class="btn-title">輕鬆模式</span>
+            <span class="btn-desc">無限重生，玩到爽</span>
+          </button>
+          <button class="big-btn challenge" data-mode="challenge">
+            <span class="emoji">⭐</span>
+            <span class="btn-title">挑戰模式</span>
+            <span class="btn-desc">5 顆 ⚪ 儲備球，可連發、用完就 Game Over</span>
+          </button>
+        </div>
+        <p class="hint">提示：手機用手指拖曳，電腦用滑鼠或 ← → 鍵</p>
+        <div class="title-extras">
+          <button id="home-shop-btn" class="dev-link shop-link">🛒 商店</button>
+          <button id="dev-mode-btn" class="dev-link">⚙️ 開發者模式</button>
+          <a class="dev-link" href="../../" data-world-home hidden>返回遊戲世界</a>
+        </div>
+      </section>
+
+      <!-- 開發者模式畫面 -->
+      <section id="dev-screen" class="overlay hidden dev-overlay">
+        <h2 class="dev-title">⚙️ 開發者模式</h2>
+        <p class="subtitle">快速測試任何關卡與球速</p>
+
+        <div class="dev-group">
+          <label class="dev-label">起始關卡</label>
+          <div class="seg-group" id="dev-level-group">
+            <button class="seg-btn active" data-level="0">1·暖身</button>
+            <button class="seg-btn" data-level="1">2·水花</button>
+            <button class="seg-btn" data-level="2">3·笑臉</button>
+            <button class="seg-btn" data-level="3">4·果園</button>
+            <button class="seg-btn" data-level="4">5·愛心</button>
+            <button class="seg-btn" data-level="5">6·拱橋</button>
+            <button class="seg-btn" data-level="6">7·雙星</button>
+            <button class="seg-btn" data-level="7">8·圍城</button>
+            <button class="seg-btn" data-level="8">9·漏斗</button>
+            <button class="seg-btn" data-level="9">10·BOSS</button>
+          </div>
+        </div>
+
+        <div class="dev-group">
+          <label class="dev-label">球速倍率</label>
+          <div class="seg-group" id="dev-speed-group">
+            <button class="seg-btn" data-speed="0.5">0.5×</button>
+            <button class="seg-btn active" data-speed="1">1×</button>
+            <button class="seg-btn" data-speed="1.5">1.5×</button>
+            <button class="seg-btn" data-speed="2">2×</button>
+            <button class="seg-btn" data-speed="3">3×</button>
+          </div>
+        </div>
+
+        <div class="dev-group">
+          <label class="dev-label">遊戲模式</label>
+          <div class="seg-group" id="dev-mode-group">
+            <button class="seg-btn active" data-devmode="easy">🌈 輕鬆</button>
+            <button class="seg-btn" data-devmode="challenge">⭐ 挑戰</button>
+          </div>
+        </div>
+
+        <div class="dev-actions">
+          <button id="dev-start-btn" class="big-btn confirm">🚀 開始</button>
+          <button id="dev-open-editor-btn" class="big-btn editor-link">🎨 關卡設計器</button>
+          <button id="dev-open-mylevels-btn" class="big-btn mylevels-link">📂 我的關卡</button>
+          <button id="dev-back-btn" class="ghost-btn">← 返回主畫面</button>
+        </div>
+      </section>
+
+      <!-- 關卡編輯器 -->
+      <section id="editor-screen" class="overlay hidden editor-overlay">
+        <header class="ed-header">
+          <button id="ed-back-btn" class="ghost-btn small">⬅ 返回</button>
+          <h2 class="ed-title">🎨 關卡設計器</h2>
+          <div class="ed-header-right">
+            <button id="ed-dark-btn" class="ghost-btn small" title="切換暗色模式">🌙</button>
+            <button id="ed-help-btn" class="ghost-btn small" title="說明">❓</button>
+            <button id="ed-mylevels-btn" class="ghost-btn small">📂 我的</button>
+          </div>
+        </header>
+
+        <div class="ed-grid">
+          <!-- 左欄：屬性 + 工具 + 動作（手機時整欄堆疊） -->
+          <aside class="ed-side">
+            <details class="ed-props" open>
+              <summary>📐 關卡屬性</summary>
+              <div class="ed-props-body">
+                <label class="ed-field">
+                  <span>名稱 <small>(關卡顯示名)</small></span>
+                  <input id="ed-name" type="text" maxlength="20" placeholder="我的關卡">
+                </label>
+                <label class="ed-field">
+                  <span>球速 <output id="ed-speed-val">400</output> <small>(數值越大越快)</small></span>
+                  <input id="ed-speed" type="range" min="200" max="800" step="20" value="400">
+                </label>
+                <label class="ed-field">
+                  <span>排數 <output id="ed-rows-val">7</output> <small>(3-15 排)</small></span>
+                  <input id="ed-rows" type="range" min="3" max="15" step="1" value="7">
+                </label>
+                <label class="ed-field">
+                  <span>背景 <small>(視覺主題)</small></span>
+                  <select id="ed-theme">
+                    <option value="warm">🌅 暖橘</option>
+                    <option value="ocean">🌊 海洋</option>
+                    <option value="forest">🌲 森林</option>
+                    <option value="night">🌃 夜空</option>
+                    <option value="candy">🍭 糖果</option>
+                  </select>
+                </label>
+                <label class="ed-field">
+                  <span>標籤 <small>(逗號分隔，例：給小孩,難關)</small></span>
+                  <input id="ed-tags" type="text" placeholder="可空白" maxlength="60">
+                </label>
+                <label class="ed-field">
+                  <span>計時挑戰 <output id="ed-timer-val">關閉</output></span>
+                  <input id="ed-timer" type="range" min="0" max="300" step="10" value="0">
+                </label>
+                <label class="ed-field">
+                  <span>起始球數 <output id="ed-startballs-val">1</output></span>
+                  <input id="ed-startballs" type="range" min="1" max="3" step="1" value="1">
+                </label>
+              </div>
+            </details>
+
+            <div class="ed-section-title">🎨 素材調色盤 <small>(點選後在格子上塗)</small></div>
+            <div class="ed-palette" id="ed-palette">
+              <button class="ed-tile active" data-mat="B"><span class="ed-emoji">🟥</span><span class="ed-tile-name">磚塊</span></button>
+              <button class="ed-tile"        data-mat="W"><span class="ed-emoji">💧</span><span class="ed-tile-name">水球</span></button>
+              <button class="ed-tile"        data-mat="F"><span class="ed-emoji">🍉</span><span class="ed-tile-name">西瓜</span></button>
+              <button class="ed-tile"        data-mat="S"><span class="ed-emoji">🍓</span><span class="ed-tile-name">草莓</span></button>
+              <button class="ed-tile"        data-mat="O"><span class="ed-emoji">🍊</span><span class="ed-tile-name">橘子</span></button>
+              <button class="ed-tile"        data-mat="H"><span class="ed-emoji">🛡️</span><span class="ed-tile-name">鋼磚</span></button>
+              <button class="ed-tile"        data-mat="X"><span class="ed-emoji">⛔</span><span class="ed-tile-name">不可破</span></button>
+              <button class="ed-tile"        data-mat="G"><span class="ed-emoji">💎</span><span class="ed-tile-name">寶石</span></button>
+              <button class="ed-tile"        data-mat="?"><span class="ed-emoji">🎁</span><span class="ed-tile-name">神秘箱</span></button>
+              <button class="ed-tile"        data-mat="N"><span class="ed-emoji">🌑</span><span class="ed-tile-name">隱藏磚</span></button>
+              <button class="ed-tile"        data-mat="Z"><span class="ed-emoji">⚡</span><span class="ed-tile-name">加速磚</span></button>
+              <button class="ed-tile"        data-mat="M"><span class="ed-emoji">🔁</span><span class="ed-tile-name">移動磚</span></button>
+              <button class="ed-tile"        data-mat="K"><span class="ed-emoji">🔑</span><span class="ed-tile-name">鑰匙</span></button>
+              <button class="ed-tile"        data-mat="L"><span class="ed-emoji">🔒</span><span class="ed-tile-name">鎖磚</span></button>
+              <button class="ed-tile"        data-mat="."><span class="ed-emoji">⬜</span><span class="ed-tile-name">橡皮擦</span></button>
+            </div>
+
+            <div class="ed-section-title">🛠️ 工具 <small>(互斥，選一個用)</small></div>
+            <div class="ed-tools">
+              <button id="ed-paint-btn" class="ed-tool active"><span class="ed-emoji">✏️</span><span class="ed-tile-name">塗繪</span></button>
+              <button id="ed-rect-btn"  class="ed-tool"><span class="ed-emoji">▭</span><span class="ed-tile-name">框選</span></button>
+              <button id="ed-pick-btn"  class="ed-tool"><span class="ed-emoji">🎯</span><span class="ed-tile-name">滴管</span></button>
+              <button id="ed-bucket-btn" class="ed-tool"><span class="ed-emoji">🎨</span><span class="ed-tile-name">油漆桶</span></button>
+            </div>
+
+            <div class="ed-section-title">⚡ 動作 <small>(按一下立即執行)</small></div>
+            <div class="ed-tools">
+              <button id="ed-mirror-btn" class="ed-tool"><span class="ed-emoji">🪞</span><span class="ed-tile-name">鏡像</span></button>
+              <button id="ed-undo-btn" class="ed-tool"><span class="ed-emoji">↩</span><span class="ed-tile-name">撤銷</span></button>
+              <button id="ed-redo-btn" class="ed-tool"><span class="ed-emoji">↪</span><span class="ed-tile-name">重做</span></button>
+              <button id="ed-clear-btn" class="ed-tool"><span class="ed-emoji">🗑</span><span class="ed-tile-name">全清</span></button>
+              <button id="ed-replace-btn" class="ed-tool"><span class="ed-emoji">🔄</span><span class="ed-tile-name">取代</span></button>
+              <button id="ed-flipH-btn" class="ed-tool"><span class="ed-emoji">↔</span><span class="ed-tile-name">翻H</span></button>
+              <button id="ed-flipV-btn" class="ed-tool"><span class="ed-emoji">↕</span><span class="ed-tile-name">翻V</span></button>
+              <button id="ed-rot-btn" class="ed-tool"><span class="ed-emoji">🔁</span><span class="ed-tile-name">180°</span></button>
+              <button id="ed-random-btn" class="ed-tool"><span class="ed-emoji">🎲</span><span class="ed-tile-name">隨機</span></button>
+              <button id="ed-fill-btn" class="ed-tool"><span class="ed-emoji">🪣</span><span class="ed-tile-name">整關填</span></button>
+              <button id="ed-template-btn" class="ed-tool"><span class="ed-emoji">📋</span><span class="ed-tile-name">樣板</span></button>
+            </div>
+
+            <div class="ed-section-title">📊 統計</div>
+            <div id="ed-stats" class="ed-stats">
+              <div class="ed-stat-row">
+                <span class="ed-stat-label">總目標</span>
+                <span id="ed-stat-total" class="ed-stat-val">0</span>
+              </div>
+              <div class="ed-stat-row">
+                <span class="ed-stat-label">難度</span>
+                <span id="ed-stat-diff" class="ed-stat-val">⭐</span>
+              </div>
+              <div id="ed-stat-breakdown" class="ed-stat-breakdown"></div>
+              <div class="ed-stat-hint" id="ed-stat-hint"></div>
+            </div>
+
+            <div class="ed-section-title">💾 動作</div>
+            <div class="ed-actions">
+              <button id="ed-save-btn" class="big-btn confirm small">💾 存檔</button>
+              <button id="ed-test-btn" class="big-btn confirm small">▶ 試玩</button>
+              <button id="ed-export-btn" class="ghost-btn small">📤 匯出</button>
+              <button id="ed-share-btn" class="ghost-btn small">🔗 分享</button>
+            </div>
+          </aside>
+
+          <!-- 右欄：畫布 -->
+          <div class="ed-canvas-wrap">
+            <canvas id="ed-canvas" width="540" height="700"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- 說明抽屜 -->
+      <aside id="ed-help-drawer" class="ed-help-drawer hidden">
+        <header class="ed-help-header">
+          <h3>📖 設計器說明</h3>
+          <button id="ed-help-close" class="ghost-btn small">✕</button>
+        </header>
+        <div class="ed-help-body">
+          <h4>🎨 基本素材</h4>
+          <ul>
+            <li><b>🟥 磚塊</b>：最常見的目標，打 <b>1 下</b>就破，分數 <b>+10</b>。每塊顏色隨機。</li>
+            <li><b>💧 水球</b>：打 1 下破，破時噴出水花動畫，<b>分數 +15</b>。</li>
+            <li><b>🍉 西瓜</b>：要打 <b>2 下</b>。第 1 下出現裂痕，第 2 下噴汁，分數 <b>+25</b>。</li>
+            <li><b>🍓 草莓</b>：跟西瓜一樣 2 下破，紅粉色，分數 +25。</li>
+            <li><b>🍊 橘子</b>：跟西瓜一樣 2 下破，橘色，分數 +25。</li>
+          </ul>
+          <h4>🆕 進階素材</h4>
+          <ul>
+            <li><b>🛡️ 鋼磚</b>：要 <b>3 下</b>才破，灰色金屬，分數 <b>+40</b>。受傷會顯示剩餘 hp。</li>
+            <li><b>⛔ 不可破</b>：<b>永遠不破</b>，純反彈障礙。可做關卡中間的隔牆。<b>過關條件不算它</b>。</li>
+            <li><b>💎 寶石</b>：1 下破，<b>分數 +100</b>（最高分！）</li>
+            <li><b>🎁 神秘箱</b>：1 下破，破時 <b>隨機掉落道具</b>（往下飄、要用擋板接到才生效）。</li>
+            <li><b>🌑 隱藏磚</b>：開局看不見（虛線輪廓提示）。<b>第一次球碰到只揭曉、不算破</b>，要再打一次才破，分數 <b>+30</b>。</li>
+            <li><b>⚡ 加速磚</b>：1 下破，破時 <b>所有球加速 10%</b>。挑戰用。</li>
+            <li><b>⬜ 橡皮擦</b>：把該格子變成「空」（沒目標）。</li>
+          </ul>
+          <h4>🎁 神秘箱掉落的道具</h4>
+          <ul>
+            <li><b>↔️ 擋板變寬</b>：擋板寬 1.5×，持續 10 秒。</li>
+            <li><b>🐢 慢速球</b>：所有球速度 ×0.7，持續 8 秒。容錯用。</li>
+            <li><b>⚪ 多球</b>：立刻多出 2 顆球，全部都掉光才扣命。</li>
+            <li><b>✖2 雙倍分</b>：10 秒內所有得分 ×2。</li>
+            <li><b>💎 +50</b>：直接加 50 分。</li>
+          </ul>
+          <h4>🛠️ 工具</h4>
+          <ul>
+            <li><b>✏️ 塗繪</b>：點 / 拖過格子，塗成當前選的素材。</li>
+            <li><b>▭ 框選</b>：拖出矩形，<b>釋放後整片填滿</b>當前素材。塗大區塊神器。</li>
+            <li><b>🪞 鏡像</b>：左右對稱模式。塗左邊自動填右邊。<b>做愛心/笑臉/BOSS 臉必備</b>。</li>
+            <li><b>↩ 撤銷 / ↪ 重做</b>：`Ctrl+Z` / `Ctrl+Y`。</li>
+            <li><b>🗑 全清</b>：整張關卡清成空白。</li>
+            <li><b>📋 樣板</b>：9 個預設關卡，當起點省時間。</li>
+            <li><b>🪣 整片填</b>：所有非空格子都改成當前素材（不影響空格）。</li>
+          </ul>
+          <h4>📐 屬性</h4>
+          <ul>
+            <li><b>名稱</b>：列表與遊戲中顯示的關卡名。</li>
+            <li><b>球速</b>：200–800，越大越快。對應正式關卡：300=暖身、680=最終 BOSS。</li>
+            <li><b>排數</b>：3–15 排。欄數固定 12。</li>
+            <li><b>背景</b>：5 種主題（暖橘 / 海洋 / 森林 / 夜空 / 糖果）。</li>
+          </ul>
+          <h4>💾 動作</h4>
+          <ul>
+            <li><b>💾 存檔</b>：寫入瀏覽器本機（localStorage）。重新整理仍在。</li>
+            <li><b>▶ 試玩</b>：直接玩這張，過關回編輯器。</li>
+            <li><b>📤 匯出</b>：複製整張 JSON。</li>
+            <li><b>🔗 分享</b>：產生短 URL，給朋友打開就能匯入這張關卡。</li>
+          </ul>
+          <h4>📂 我的關卡</h4>
+          <ul>
+            <li>所有自製關卡都列在這。<b>啟用</b>的會接在正式 10 關後依序播放。</li>
+            <li>可以 <b>拖曳 ☰</b> 調整關卡順序。</li>
+            <li>支援 ✏️ 編輯、▶ 試玩、📋 複製、🗑 刪除。</li>
+            <li>📥 匯入 JSON、📤 匯出全部 JSON。</li>
+          </ul>
+          <h4>⌨️ 鍵盤捷徑</h4>
+          <ul>
+            <li><b>Ctrl+Z / Cmd+Z</b>：撤銷</li>
+            <li><b>Ctrl+Y / Ctrl+Shift+Z</b>：重做</li>
+            <li><b>M</b>：切換鏡像模式</li>
+            <li><b>R</b>：切換框選工具</li>
+          </ul>
+          <h4>💡 設計小撇步</h4>
+          <ul>
+            <li>對稱圖案先開 <b>🪞 鏡像</b>，工作量直接半半。</li>
+            <li>不可破 ⛔ 不算過關目標，可以放在中間當「永久障礙」。</li>
+            <li>神秘箱 🎁 多放幾個會有源源不絕的道具，搭配多球 ⚪ 很爽。</li>
+            <li>鋼磚 🛡️ + 不可破 ⛔ 邊框做迷宮關卡，搭低球速也不死。</li>
+            <li>🔗 分享網址可以發給朋友，他打開就能拿到這張關卡。</li>
+          </ul>
+        </div>
+      </aside>
+
+      <!-- 我的關卡列表 -->
+      <section id="mylevels-screen" class="overlay hidden mylevels-overlay">
+        <header class="ed-header">
+          <button id="ml-back-btn" class="ghost-btn small">⬅ 返回</button>
+          <h2 class="ed-title">📂 我的關卡 <span id="ml-count" class="ml-count">(0)</span></h2>
+          <button id="ml-editor-btn" class="ghost-btn small">🎨 編輯器</button>
+        </header>
+
+        <p class="ml-hint">啟用中的關卡會在正式 10 關之後依序播放</p>
+
+        <!-- 搜尋與排序 -->
+        <div class="ml-filter-bar">
+          <input id="ml-search" type="search" placeholder="🔍 搜尋名稱..." />
+          <select id="ml-sort">
+            <option value="custom">↕ 自訂順序</option>
+            <option value="name">A→Z 名稱</option>
+            <option value="newest">🕐 最新建立</option>
+            <option value="updated">✏️ 最近編輯</option>
+            <option value="targets">🎯 目標數</option>
+            <option value="speed">⚡ 球速</option>
+            <option value="played">🎮 玩過次數</option>
+          </select>
+          <button id="ml-batch-toggle" class="ghost-btn small" title="批次選取">☑️</button>
+        </div>
+
+        <!-- 批次工具列 -->
+        <div id="ml-batch-bar" class="ml-batch-bar hidden">
+          <span id="ml-batch-count">已選 0 張</span>
+          <button id="ml-batch-enable" class="ghost-btn small">啟用</button>
+          <button id="ml-batch-disable" class="ghost-btn small">停用</button>
+          <button id="ml-batch-export" class="ghost-btn small">📤 匯出</button>
+          <button id="ml-batch-delete" class="ghost-btn small danger">🗑 刪除</button>
+        </div>
+
+        <div id="ml-list" class="ml-list"></div>
+
+        <div class="ml-empty hidden" id="ml-empty">
+          <p>📭 還沒有自製關卡</p>
+          <p>點下面的「新增空白」開始設計！</p>
+        </div>
+
+        <div class="ed-actions">
+          <button id="ml-new-btn" class="big-btn confirm small">➕ 新增空白</button>
+          <button id="ml-template-btn" class="big-btn editor-link small">📋 從樣板建立</button>
+          <button id="ml-import-btn" class="ghost-btn small">📥 匯入 JSON</button>
+          <button id="ml-export-all-btn" class="ghost-btn small">📤 匯出全部</button>
+        </div>
+      </section>
+
+      <!-- 樣板選單 -->
+      <section id="template-screen" class="overlay hidden template-overlay">
+        <header class="ed-header">
+          <button id="tpl-back-btn" class="ghost-btn small">⬅ 返回</button>
+          <h2 class="ed-title">📋 選擇樣板</h2>
+          <span></span>
+        </header>
+        <div class="tpl-grid" id="tpl-grid"></div>
+      </section>
+
+      <!-- 文字輸入彈窗（匯入/匯出 JSON） -->
+      <section id="text-dialog" class="overlay hidden text-dialog-overlay">
+        <h2 class="ed-title" id="td-title">標題</h2>
+        <textarea id="td-textarea" spellcheck="false"></textarea>
+        <div class="td-actions">
+          <button id="td-copy-btn" class="big-btn confirm small">📋 複製</button>
+          <button id="td-confirm-btn" class="big-btn confirm small">✓ 確認</button>
+          <button id="td-cancel-btn" class="ghost-btn small">取消</button>
+        </div>
+      </section>
+
+      <!-- 分享 dialog（多種格式） -->
+      <section id="share-dialog" class="overlay hidden text-dialog-overlay">
+        <h2 class="ed-title">🔗 分享關卡</h2>
+        <div class="share-tabs">
+          <button class="share-tab active" data-tab="link">🌐 連結</button>
+          <button class="share-tab" data-tab="qr">📱 QR Code</button>
+          <button class="share-tab" data-tab="png">🖼️ PNG 圖</button>
+          <button class="share-tab" data-tab="emoji">💬 Emoji</button>
+        </div>
+        <div class="share-content">
+          <div class="share-pane active" data-pane="link">
+            <textarea id="share-link-text" readonly></textarea>
+            <p class="share-pane-hint">別人打開連結會自動匯入此關卡</p>
+          </div>
+          <div class="share-pane" data-pane="qr">
+            <div id="share-qr-box" class="share-qr-box"></div>
+            <p class="share-pane-hint">用手機掃描即可開啟並匯入</p>
+          </div>
+          <div class="share-pane" data-pane="png">
+            <canvas id="share-png-canvas" width="540" height="540"></canvas>
+            <p class="share-pane-hint">下載成 PNG 圖片，可貼到聊天室</p>
+          </div>
+          <div class="share-pane" data-pane="emoji">
+            <textarea id="share-emoji-text" readonly></textarea>
+            <p class="share-pane-hint">純 emoji 字串，貼到 Line/IG 直接展示</p>
+          </div>
+        </div>
+        <div class="td-actions">
+          <button id="share-copy-btn" class="big-btn confirm small">📋 複製</button>
+          <button id="share-download-btn" class="big-btn confirm small hidden">⬇ 下載 PNG</button>
+          <button id="share-close-btn" class="ghost-btn small">關閉</button>
+        </div>
+      </section>
+
+      <!-- 教學 dialog -->
+      <section id="tutorial-dialog" class="overlay hidden text-dialog-overlay">
+        <h2 class="ed-title" id="tut-title">🎓 快速教學</h2>
+        <div class="tut-step-indicator">
+          <span class="tut-dot active" data-step="1"></span>
+          <span class="tut-dot" data-step="2"></span>
+          <span class="tut-dot" data-step="3"></span>
+          <span class="tut-dot" data-step="4"></span>
+        </div>
+        <div id="tut-body" class="tut-body"></div>
+        <div class="td-actions">
+          <button id="tut-prev" class="ghost-btn small">← 上一步</button>
+          <button id="tut-next" class="big-btn confirm small">下一步 →</button>
+          <button id="tut-skip" class="ghost-btn small">略過</button>
+        </div>
+      </section>
+
+      <!-- 過關畫面 -->
+      <section id="clear-screen" class="overlay hidden">
+        <h2 class="big-text">🎉 過關！</h2>
+        <p id="clear-info" class="subtitle"></p>
+        <button id="next-level-btn" class="big-btn confirm">下一關 →</button>
+        <button id="shop-from-clear-btn" class="big-btn shop-link">🛒 進商店</button>
+      </section>
+
+      <!-- 全破畫面 -->
+      <section id="victory-screen" class="overlay hidden">
+        <h2 class="big-text">🏆 全部過關！</h2>
+        <p id="victory-info" class="subtitle">你超棒！</p>
+        <button id="play-again-btn" class="big-btn confirm">再玩一次</button>
+      </section>
+
+      <!-- Game Over -->
+      <section id="gameover-screen" class="overlay hidden">
+        <h2 class="big-text">💔 愛心用完了</h2>
+        <p id="gameover-info" class="subtitle">沒關係，再試一次！</p>
+        <button id="retry-btn" class="big-btn confirm">再試一次</button>
+        <button id="back-title-btn" class="ghost-btn">回主畫面</button>
+      </section>
+
+      <!-- 暫停 -->
+      <section id="pause-screen" class="overlay hidden">
+        <h2 class="big-text">⏸ 暫停</h2>
+        <button id="resume-btn" class="big-btn confirm">繼續</button>
+        <button id="back-editor-btn" class="ghost-btn hidden">🎨 回編輯器</button>
+        <button id="quit-btn" class="ghost-btn">回主畫面</button>
+      </section>
+
+      <!-- 試玩模式橫幅 -->
+      <div id="test-banner" class="test-banner hidden">
+        🎨 測試模式中 — 過關或失敗會回編輯器
+        <button id="test-banner-quit" class="ghost-btn small">回編輯器</button>
+      </div>
+
+      <!-- 商店畫面 -->
+      <section id="shop-screen" class="overlay hidden shop-overlay">
+        <header class="ed-header">
+          <button id="shop-close-btn" class="ghost-btn small">⬅ 返回</button>
+          <h2 class="ed-title">🛒 道具商店</h2>
+          <span id="shop-money" class="shop-money-badge">💰 0</span>
+        </header>
+        <p class="ml-hint">通關後的分數會自動入袋，買道具給下一關使用</p>
+        <div class="shop-tabs">
+          <button class="shop-tab active" data-tab="item">🎁 道具</button>
+          <button class="shop-tab" data-tab="ball">🔮 攻擊球</button>
+          <button class="shop-tab" data-tab="paddle">🛡 擋板裝備</button>
+        </div>
+        <div id="shop-hint" class="shop-hint hidden"></div>
+        <div id="shop-list" class="shop-list"></div>
+      </section>
+
+      <!-- 暫停按鈕（遊戲中） -->
+      <button id="pause-btn" class="floating-btn hidden" aria-label="暫停">⏸</button>
+    </main>
+
+    <footer id="footer">
+      <small>用手指或滑鼠移動擋板 · ESC 暫停</small>
+    </footer>
+  </div>
+
+  <script src="./js/game.js"></script>
+  <script src="./js/editor.js"></script>
+  <script src="./js/shop.js"></script>
+  <script>
+    if (/\/games\/magic-fruit-splash-breaker\/(?:index\.html)?$/.test(location.pathname)) {
+      const worldHome = document.querySelector('[data-world-home]');
+      worldHome.hidden = false;
+      worldHome.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') event.stopPropagation();
+      });
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

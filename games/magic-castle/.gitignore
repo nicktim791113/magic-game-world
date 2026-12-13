@@ -1,0 +1,17 @@
+# OS / OneDrive
+Thumbs.db
+ehthumbs.db
+desktop.ini
+.DS_Store
+
+# 編輯器
+*.swp
+*~
+
+# 紀錄 / 暫存
+*.log
+*.tmp
+
+# 大型修改前的本機備份（只存本機 + OneDrive，不上傳 GitHub）
+backups/
+.claude/

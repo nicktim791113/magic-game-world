@@ -1,0 +1,14 @@
+{
+  "name": "kingdom-kitchen-magic-pan",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A toddler-friendly cooking game prototype.",
+  "scripts": {
+    "serve": "python3 -m http.server 5173 --bind 127.0.0.1",
+    "test:flow": "node test-full-flow.cjs",
+    "test:responsive": "node test-responsive.cjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.59.1"
+  }
+}

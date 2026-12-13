@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.world-build-*/
+.world-previous-*/
+.playwright/
+test-results/
+playwright-report/
+.claude/
+
+# The hosted game uses these generated assets. Vendor sounds are fetched at build time.
+/games/traffic-lane-defender/assets/sounds/*.wav
