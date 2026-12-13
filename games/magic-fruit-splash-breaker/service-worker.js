@@ -1,7 +1,7 @@
 /* === Magic Fruit Splash Breaker - Service Worker === */
 /* 改版時記得把 CACHE_VERSION 升號，強制更新快取。 */
 const CACHE_PREFIX = `magic-game-world:fruit-breaker:${self.registration.scope}:`;
-const CACHE_VERSION = `${CACHE_PREFIX}1`;
+const CACHE_VERSION = `${CACHE_PREFIX}2`;
 const PRECACHE = [
   './',
   './index.html',

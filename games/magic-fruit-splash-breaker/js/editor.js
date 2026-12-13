@@ -904,7 +904,9 @@
     tc.font = '11px sans-serif';
     tc.textAlign = 'center';
     tc.fillText('Magic Fruit Splash Breaker · 自製關卡', W/2, H - 26);
-    tc.fillText('nicktim791113.github.io/Magic-fruit-splash-breaker', W/2, H - 12);
+    const gamePage = new URL('./', location.href);
+    const watermark = gamePage.host ? gamePage.host + gamePage.pathname : '魔法遊戲世界';
+    tc.fillText(watermark, W/2, H - 12, W - 32);
   }
 
   // tab 切換

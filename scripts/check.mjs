@@ -61,3 +61,6 @@ for (const sound of Object.values(sounds)) {
   const file = await stat(path.join(dist, traffic, sound));
   assert.ok(file.isFile() && file.size > 44, `缺少車聲成品 ${sound}，請先執行 npm run prepare:audio`);
 }
+
+const fruitEditor = await fromDist('games/magic-fruit-splash-breaker/js/editor.js');
+assert.doesNotMatch(fruitEditor, /nicktim791113\.github\.io\/Magic-fruit-splash-breaker/i, '關卡分享圖仍包含舊網址');
