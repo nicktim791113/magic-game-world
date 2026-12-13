@@ -44,13 +44,21 @@ async function decodeTrack(input, { vehicle, windowStart, windowDuration }) {
   const firstSample = Math.round(windowStart * sampleRate);
   const windowSamples = Math.round(windowDuration * sampleRate);
   const filters = [
+    // Match the original conversion, which kept channel 1 of stereo previews.
+    'pan=mono|c0=c0',
     `aresample=${sampleRate}`,
     `atrim=start_sample=${firstSample}:end_sample=${firstSample + windowSamples}`,
     'asetpts=PTS-STARTPTS',
-    'afade=t=in:ss=0:ns=882',
-    `afade=t=out:ss=${windowSamples - 2205}:ns=2205`,
-    `apad=whole_len=${sampleCount}`,
   ];
+  if (vehicle === 'yellow-taxi') {
+    // The published taxi clip repeats this short horn at the same sample offset.
+    filters.push('aloop=loop=1:size=40484', `atrim=end_sample=${windowSamples}`);
+  }
+  filters.push(
+    'afade=t=in:ss=0:ns=970:curve=hsin',
+    `afade=t=out:ss=${windowSamples - 3528}:ns=3528:curve=hsin`,
+    `apad=whole_len=${sampleCount}`,
+  );
   const ffmpeg = spawn(process.env.FFMPEG_PATH || 'ffmpeg', [
     '-hide_banner', '-loglevel', 'error', '-nostdin', '-i', 'pipe:0', '-map', '0:a:0',
     '-af', filters.join(','), '-ac', '1', '-ar', String(sampleRate), '-f', 's16le', 'pipe:1',

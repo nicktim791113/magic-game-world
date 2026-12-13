@@ -1,6 +1,6 @@
 const SCOPE = new URL(self.registration.scope);
 const CACHE_PREFIX = `magic-game-world:kingdom-kitchen-magic-pan:${SCOPE.pathname}:`;
-const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const CACHE_NAME = `${CACHE_PREFIX}v2`;
 
 const PRECACHE_URLS = [
   "./",
@@ -10,6 +10,7 @@ const PRECACHE_URLS = [
   "./assets/icons/icon-192.png",
   "./assets/icons/icon-512.png",
   "./assets/icons/maskable-icon-512.png",
+  "./assets/sounds/sunny_kitchen_prep.mp3",
   "./assets/sprites/characters/chef.png",
   "./assets/sprites/characters/knight.png",
   "./assets/sprites/characters/prince.png",

@@ -22,6 +22,10 @@ async function inspectManifest(html, url) {
     assert.equal(value.origin, url.origin);
     assert.ok(value.pathname.startsWith(url.pathname), `${key} 超出應用路徑 ${value}`);
   }
+  const start = new URL(manifest.start_url, manifestUrl);
+  const appId = manifest.id ? new URL(manifest.id, start.origin) : start;
+  assert.equal(appId.origin, url.origin);
+  assert.ok(appId.pathname.startsWith(url.pathname), `PWA 身分超出應用路徑 ${appId}`);
   assert.ok(manifest.icons?.length, `缺少圖示 ${manifestUrl}`);
   for (const { src } of manifest.icons) {
     const icon = new URL(src, manifestUrl);

@@ -2,7 +2,6 @@
   "name": "王國廚房：我的魔法平底鍋",
   "short_name": "王國廚房",
   "description": "2-3 歲幼兒向的互動料理小遊戲",
-  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
