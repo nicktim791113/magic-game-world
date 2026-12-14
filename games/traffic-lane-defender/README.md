@@ -1,81 +1,55 @@
-# Traffic Lane Defender
+# 車道防衛隊 · Traffic Lane Defender
 
-左右來車防撞遊戲。管理三條車道，拖曳車輛上下換道，避免左右來車相撞。
+在海灣公路指揮兩端來車。看見紅色預警時，先找相鄰空位，移走其中一輛車。若空位還沒出現，可以先煞車，或讓外線的車暫停在路肩。每輛車安全離開畫面都會得分。
 
-## 遊玩方式
+## 開始遊玩
 
-- 手機：按住車子，向上或向下滑動切換相鄰車道。
-- 電腦：用滑鼠拖曳車子上下換道。
-- 鍵盤：先點選車子，再用 `↑` / `↓` 或 `W` / `S` 換道。
-- `Tab` 可切換選取車輛，`F` 可切換全螢幕。
-- 遊戲中可按右上角「結束」主動停止本局並查看分數。
-- 開始選單可按「測試車種音效」依序播放 10 種車聲，先確認瀏覽器音訊輸出。
-- 所有車子安全通過畫面另一端即可得分。
+1. 在「出發設定」選擇 2 至 5 線，或選「輪換」逐局切換。車速可調為 0.5 至 1.5 倍。新手可先試三線、1.0 倍。
+2. 路障挑戰由玩家在開局前自行勾選。未勾選時，後期也不會出現路障。
+3. 按「開始遊戲」。黃框表示目前選車，紅框與驚嘆號標出接近的對向車。邊緣箭頭和倒數線標示即將進入的車流。
+4. 觸控或滑鼠在車身向上、向下滑動，每次只移動一線。外側還能停靠一輛車，再往內滑動就能回到路面。直向手機另有選車、換道與煞車鍵，橫向顯示較大的路面。
 
-## 特色
+| 鍵盤 | 功能 |
+| --- | --- |
+| Tab、Shift + Tab | 下一輛、上一輛可見車輛 |
+| ↑、↓ 或 W、S | 移到相鄰車道或路肩 |
+| 空白鍵 | 讓選定車輛短暫減速 |
+| E | 清除最早出現的路障，也可以直接點選特定路障 |
+| P、Esc | 暫停或繼續，Esc 在全螢幕時優先離開全螢幕 |
+| M、F | 切換靜音、全螢幕 |
 
-- 邊緣紅色預警提示即將來車方向與車道。
-- 實際位置碰撞判定，換道動畫與判定更一致。
-- 階段式難度曲線，速度與車流量會隨分數逐步提升。
-- 最高分、Combo 倍率與擦身獎勵會即時累積。
-- 響應式大畫面配置，桌機與手機都會盡量放大遊戲區。
-- AI 產生的透明車輛 sprite sheet，包含 10 種車、4 幀行駛動畫與 GIF 預覽。
-- 安全生成器會預測對向車碰撞時間、限制同時危機數，並確認至少有一條可用逃生車道。
-- 車輛首次進入畫面時會播放對應車種的 2 秒 WAV 音效，已改用 Mixkit 真實錄音片段重新配對。
-- 遊戲開始後會循環播放背景音樂，並會跟右上角聲音開關連動。
+- 安全通過累計連擊。連擊滿 5、12 時，通行得分分別變為 2、3 倍。避開已形成威脅的對向車並擦身而過，加 2 分及 2 連擊，每對車只計一次。
+- 路障出現後有 0.65 秒緩衝。香蕉皮會迫使車輛嘗試安全換道，無空位時改為減速。垃圾袋會減速，油漬會加速。路障桶會留住車輛，直到玩家點桶放行。受困車仍會被其他車撞上。清除得 1 分，解救得 2 分。
+- 「音量設定」分別調整音效和配樂，可切換動態配樂與原版配樂。主選單提供十種車聲試聽。暫停時可開啟說明或調整音量。
+- 暖身、巡航、尖峰、極限分別從第 0、22、52、90 秒開始。每 35 秒轉換海港景色。按「結束」可提早結算，回設定畫面可返回魔法遊戲世界。
 
-## 車輛素材
+## 開發與檢查
 
-- 遊戲使用：`assets/cars/vehicle-sprites.png`
-- 素材資訊：`assets/cars/vehicle-sprites.json`
-- 動圖預覽：`assets/cars/vehicle-preview.gif`
-- 工程車種類：砂石車、水泥攪拌車、拖吊車、壓路機、吊車
-- 車種音效：`assets/sounds/*.wav`（依車種配對 Mixkit 真實錄音）
-- 音效來源紀錄：`assets/sounds/vehicle-sounds-credits.json`
-- 合成備援腳本：`scripts/generate_vehicle_sounds.js`
-- 背景音樂：`assets/music/toy-car-battle.mp3`
+依[根目錄規則](../../AGENTS.md)與[整合專案 README](../../README.md)處理工作目錄、備份、Git 及發布。只在魔法遊戲世界的 `games/traffic-lane-defender/` 修改原始碼。初次準備請從整合根目錄執行 `npm run setup`。完整建置、離線預覽、測試皆使用本專案。
 
-## 部署
+```powershell
+npm run build
+npm run check
+node --test games/traffic-lane-defender/scripts/physics.test.mjs
+npm run preview -- --port 4196 --mount /magic-game-world/
+```
 
-這是純 HTML / CSS / JavaScript 靜態網站，可直接部署到 GitHub Pages。
+在 [Pages 子路徑預覽](http://127.0.0.1:4196/magic-game-world/games/traffic-lane-defender/) 測試。需使用 HTTP 或 HTTPS。首次完整載入並等待 Service Worker 啟用後，可斷網重開。大廳和遊戲各自快取，須先各連線開啟一次。最高分、車道及音量沿用原瀏覽器儲存鍵，正式站與本機預覽分開存放。
 
-GitHub Pages 建議設定：
+驗收記錄和模擬參數見[驗收報告](驗收報告.md)。瀏覽器回歸使用 Playwright Chromium。必要時將環境變數 `PLAYWRIGHT_PATH` 指到已安裝的 playwright 套件目錄。在預覽執行中，從根目錄另一個終端機執行下列指令。
 
-- Source: `Deploy from a branch`
-- Branch: `main`
-- Folder: `/ (root)`
+```powershell
+node games/traffic-lane-defender/scripts/browser.test.cjs
+node games/traffic-lane-defender/scripts/simulate.cjs --suite balance --seeds 40 --seconds 1200
+```
 
-## Audio Controls
+## 程式與素材
 
-- Use the `音量` button to adjust game sound effects and background music separately.
-- Volume settings are saved in the browser and reused the next time the game opens.
-- Background music uses a 30-second crossfade between the end of the track and the next loop for smoother continuous playback.
-
-## Route Variety
-
-- Each run cycles through a different road layout, including 2, 3, 4, and 5 lane routes.
-- Cars can move from the outside lane onto the roadside shoulder to park and avoid danger, then swipe back toward the road to rejoin traffic.
-- Touch dragging is limited to one lane/shoulder move per swipe, so one flick cannot jump across multiple lanes.
-- The background rotates through five city styles while the run continues.
-
-## Road Obstacles
-
-- The road-obstacle challenge can be enabled from the start menu before beginning a run.
-- Moving vehicles can drop banana peels, trash bags, road barrier barrels, and speed-up oil slicks.
-- Click or tap an obstacle quickly to clear it before traffic reaches it; cleared obstacles award a small point bonus.
-- If left uncleared, banana peels force a lane change, trash bags slow a vehicle, oil slicks speed a vehicle up, and road barrier barrels still end the run with a crash.
-
-## PWA
-
-This project is configured as an installable Progressive Web App.
-
-- `manifest.webmanifest` defines the app name, standalone display mode, theme color, and icons.
-- `service-worker.js` precaches the game shell, vehicle images, sound effects, background music, and manifest/icons for offline play.
-- Open it from GitHub Pages or a local HTTP server, then use the browser's install option to add it to the device.
-
-## 魔法遊戲世界版的樣式
-
-此版本使用本機的 Tailwind CSS 3.4.17 樣式，遊戲啟動時可離線載入。若修改 `index.html` 中的 Tailwind class，請在車道遊戲目錄重新產生 `assets/tailwind.css`，並更新 Service Worker 的快取版本。
+- `index.html`、`assets/arcade.css` 和 `assets/game.js` 管理選單、觸控、鍵盤、暫停、存檔、固定時間步進及測試介面。
+- `assets/traffic.js` 是瀏覽器與 Node 模擬共用的交通規則。使用 1440 × 810 世界座標，車輛以中心點定位。每秒 120 步。
+- `assets/display.js` 和 `assets/scenery.js` 負責路面、日夜、車燈、輪胎、車身姿態、預警與特效。車種使用 `assets/cars/` 下十款獨立 PNG，保留原有圖集和 GIF 作為參考。海灣主視覺 `assets/bay.webp` 由圖像生成工具製作。字型授權見 [Noto](assets/noto-LICENSE.txt)。
+- `assets/audio.js` 負責 Web Audio 引擎、動態編曲、音效與混音。十款 WAV 來自既有 [Mixkit 裁切紀錄](assets/sounds/vehicle-sounds-credits.json)，依根目錄流程還原。保留原版 `assets/music/toy-car-battle.mp3` 與交叉淡化播放。
+- `manifest.webmanifest` 和 `service-worker.js` 管理安裝與離線。修改上線內容時，請更新快取版本，新增或移動資產也要同步檢查預載清單。若修改 HTML 的 Tailwind class，在本遊戲目錄執行下列命令，再回根目錄建置與驗證。
 
 ```sh
 npm exec --yes --package=tailwindcss@3.4.17 -- tailwindcss --input scripts/tailwind-input.css --content index.html --output assets/tailwind.css --minify

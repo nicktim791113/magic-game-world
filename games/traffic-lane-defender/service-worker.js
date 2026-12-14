@@ -1,11 +1,19 @@
 const CACHE_PREFIX = `magic-game-world:traffic-lane-defender:${self.registration.scope}:`;
-const CACHE_NAME = `${CACHE_PREFIX}1`;
+const CACHE_NAME = `${CACHE_PREFIX}5-bay`;
 
 const PRECACHE_URLS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './assets/tailwind.css',
+  './assets/arcade.css',
+  './assets/game.js',
+  './assets/traffic.js',
+  './assets/audio.js',
+  './assets/display.js',
+  './assets/scenery.js',
+  './assets/bay.webp',
+  './assets/noto-tc-900.woff2',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/cars/blue-bus.png',
@@ -17,9 +25,6 @@ const PRECACHE_URLS = [
   './assets/cars/red-sedan.png',
   './assets/cars/road-roller.png',
   './assets/cars/tow-truck.png',
-  './assets/cars/vehicle-preview.gif',
-  './assets/cars/vehicle-sprites.json',
-  './assets/cars/vehicle-sprites.png',
   './assets/cars/yellow-taxi.png',
   './assets/music/toy-car-battle.mp3',
   './assets/sounds/blue-bus.wav',

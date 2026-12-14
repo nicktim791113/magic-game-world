@@ -1,12 +1,12 @@
 {
-  "name": "Traffic Lane Defender",
-  "short_name": "Lane Defender",
-  "description": "A lane-defense traffic game that can run as an installable PWA.",
+  "name": "車道防衛隊 · Traffic Lane Defender",
+  "short_name": "車道防衛隊",
+  "description": "在海灣公路指揮車流，切換車道、避開來車與路障。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#10130f",
-  "theme_color": "#10130f",
+  "background_color": "#081d35",
+  "theme_color": "#092951",
   "orientation": "any",
   "categories": ["games", "entertainment"],
   "icons": [

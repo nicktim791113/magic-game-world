@@ -233,3 +233,12 @@ Original prompt: 請繼續接著改善其他的可以改善的地方 剛剛你�
   - `findObstacleAt(ob.x, ob.y)` + `clearObstacle` removes the obstacle, sets `car.stuckOnObstacleId=null`, `obstacleClearCount=1`, "解救 +2" floating text; the next 60 ticks then move the car ~baseSpeed × dt forward as expected.
   - With the car stuck, dropping an overlapping oncoming car and running `checkCollisions()` returns `true`, `gameState='gameover'`, `gameEndReason='crash'` — confirming rear-end / head-on still ends the run.
 
+
+## 2026-12-14　海灣公路版重構與驗收
+
+- 本次需求涵蓋車輛物理、AI、操作、介面、場景、音效、難度、壓力測試、生存時間分析與含聲音的實機錄影。以魔法遊戲世界 9edbe86b8e12 為還原點。舊專案與其他遊戲不在修改範圍。
+- 將頁面分拆為 traffic.js（120 Hz 交通引擎）、scenery.js、display.js、audio.js、game.js 及 arcade.css。保留十款車輛、既有儲存鍵、2 到 5 線及輪換、路肩、四種路障和原版配樂。路障只供開局前選擇。
+- 初測修正煞車反覆切換、雙線高速長期沒有對向衝突及低速壅塞。複查修正雙向預警的避讓判斷、受困車衝突計數及路障桶堵住全部車道。加入碰撞橫向相對速度及長局分數欄位調整。直向小尺寸螢幕可完整看到開始鍵。快取 5-bay。
+- npm run build 和 npm run check 通過九個入口，node --test 通過 18 項。開發技能的 Playwright 客戶端已執行，另用 scripts/browser.test.cjs 驗證鍵鼠、觸控、暫停、回大廳、音量、存檔、離線重開、五種畫面更新率。逐次檢視選單、道路、手機、暫停、結算、長局和影片畫面。
+- 1,241 局共約 303.19 小時模擬，76 次碰撞事後回放。瀏覽器實際錄影用五線、路障、1.5 倍、種子 35，由自動控制器依正常規則操作。錄影當局遊戲時間 161.075 秒，平均 59.89 FPS，含實際音效和配樂。
+- 詳細方法見驗收報告.md。試玩包、影片、圖文驗收報告及測試數據在整合根目錄 test-results/traffic-20261214/交付/，不進正式網站與快取。仍待實體手機、安裝後 PWA、跨瀏覽器和真人分層試玩。未推送或發布。
