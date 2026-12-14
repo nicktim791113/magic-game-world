@@ -402,7 +402,7 @@ export function createView(canvas) {
     currentTrack = track;
   }
   function load(track,drivers) {
-    const next = drivers.map(driver => driver.style + driver.paint).join(',');
+    const next = drivers.map(driver => [driver.style,driver.paint,driver.number].join('/')).join(',');
     if (track !== currentTrack) loadCourse(track);
     else if (lineup === next) return;
     else for (const kart of karts) {
@@ -411,7 +411,7 @@ export function createView(canvas) {
     }
     lineup = next;
     karts = drivers.map((driver,i) => {
-      const kart = makeKart(T,driver.paint,i || 7,driver.style);
+      const kart = makeKart(T,driver.paint,driver.number ?? (i || 7),driver.style);
       kart.scale.setScalar(kartScale);
       scene.add(kart);
       return kart;
@@ -434,10 +434,14 @@ export function createView(canvas) {
     drivers.forEach((driver,i) => {
       const kart = karts[i];
       const behind = player.distance - driver.distance;
-      kart.visible = i === 0 || (driver.finish === null && (behind < 2.5 * kartScale || behind > 10));
+      // Network karts can pass through one another. Keep the local driver's
+      // view clear when two karts share the same stretch, even a lap apart.
+      const gap = race.online ? behind - Math.round(behind / track.length) * track.length : behind;
+      const overlap = race.online && Math.abs(gap) < 2.1 && Math.abs(player.lane - driver.lane) < 1.15;
+      kart.visible = i === 0 || (!overlap && !driver.dnf && driver.finish === null && (gap < 2.5 * kartScale || gap > 10));
       place(kart, track, driver.distance, driver.lane, roadY + 0.018);
       // A negative Y rotation points the nose (-Z) into a right-hand turn.
-      const drift = i === 0 ? race.driftAngle : 0;
+      const drift = i === 0 ? race.driftAngle : driver.driftAngle || 0;
       const yaw = driver.sideSpeed * 0.038 * (1 - Math.abs(drift)) + drift * 0.58;
       kart.rotation.y -= yaw;
       for (const wheel of kart.userData.wheels) {

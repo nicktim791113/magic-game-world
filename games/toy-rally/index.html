@@ -28,6 +28,10 @@
   <main id="menu">
     <a data-world-home href="../../" class="home"><svg><use href="#back"/></svg>返回遊戲世界</a>
     <h1><span>玩具</span>飛車隊</h1>
+    <button id="pair-settings" hidden aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/></svg>
+      更換電腦
+    </button>
     <section class="picker" aria-labelledby="pick-title">
       <h2 id="pick-title">選擇賽道</h2>
       <div id="tracks" role="group" aria-labelledby="pick-title"></div>
@@ -35,7 +39,13 @@
         <svg viewBox="0 0 32 24" aria-hidden="true"><path d="M3 11 7 4Q8 2 10 2H22Q24 2 25 4L29 11Q31 12 31 15V20H27V22H23V20H9V22H5V20H1V15Q1 12 3 11Z" fill="var(--paint)"/><path d="M6 11H26M6 15H9M23 15H26"/></svg>
         選車與對手<small id="spec"></small><svg aria-hidden="true"><use href="#dash"/></svg>
       </button>
-      <button class="primary" id="start">開始競速<svg><use href="#dash"/></svg></button>
+      <div class="modes">
+        <button class="primary" id="start">單人競速<svg aria-hidden="true"><use href="#dash"/></svg></button>
+        <button class="primary" id="friends">
+          <svg viewBox="0 0 32 26" aria-hidden="true"><path d="M2 8Q16 -4 30 8M7 13Q16 5 25 13M12 18Q16 14 20 18"/><circle cx="16" cy="23" r="1.4" fill="currentColor"/></svg>
+          多人連線
+        </button>
+      </div>
     </section>
   </main>
   <nav id="tools" aria-label="遊戲選項">
@@ -88,6 +98,65 @@
       </div>
       <button class="primary" id="save-car">選好了<svg aria-hidden="true"><use href="#check"/></svg></button>
     </div>
+  </dialog>
+  <dialog id="pair" aria-labelledby="pair-title">
+    <header><h2 id="pair-title">多人連線</h2><button id="cancel-pair" aria-label="關閉配對">×</button></header>
+    <form id="pair-form">
+      <div class="pair-help">
+        <h3>和朋友一起跑！</h3>
+        <p>請大人先在家中電腦執行「啟動玩具飛車隊連線」，手機連上同一個 Wi-Fi。</p>
+        <p>掃描電腦上的 QR Code，或輸入視窗裡的電腦碼。</p>
+      </div>
+      <div class="pair-action">
+        <label for="pair-code">家用電腦碼</label>
+        <input id="pair-code" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="輸入電腦碼" aria-describedby="pair-status">
+        <small id="pair-status" role="status"></small>
+        <button class="primary" id="pair-go">記住並進入好友房</button>
+        <button type="button" id="forget-pair" hidden>忘記這台電腦</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="club" aria-labelledby="club-title">
+    <header><h2 id="club-title">好友連線</h2><button id="leave-room" aria-label="離開好友房">×</button></header>
+    <div id="connect" class="club-grid">
+      <section>
+        <h3>我來當房主</h3>
+        <strong id="course-preview"></strong>
+        <label><input id="fill" type="checkbox">用電腦車補滿 6 台</label>
+        <button class="primary" id="create-room">開好友房</button>
+      </section>
+      <form id="join-form">
+        <h3>加入好友</h3>
+        <label for="code-input">輸入房主的 6 位數房號</label>
+        <input type="text" inputmode="numeric" autocomplete="off" placeholder="000000" maxlength="6" pattern="[0-9]{6}" id="code-input" required>
+        <button class="secondary" id="join-room">加入房間</button>
+      </form>
+    </div>
+    <div id="lobby" class="club-grid" hidden>
+      <section>
+        <strong id="room-code"></strong>
+        <img id="invite" alt="用同一個 Wi-Fi 掃碼加入這間好友房">
+        <span>連上同一個 Wi-Fi 掃碼加入</span>
+        <small id="join-url"></small>
+      </section>
+      <section>
+        <h3 id="room-course"></h3>
+        <div id="members"></div>
+        <button class="primary" id="ready"></button>
+      </section>
+    </div>
+    <div id="podium" hidden>
+      <div id="standings"></div>
+      <button class="primary" id="again">回好友房</button>
+      <button class="secondary" id="exit-results">回選單</button>
+    </div>
+    <p id="room-status" role="status"></p>
+  </dialog>
+  <dialog id="quit-match">
+    <h2>要離開比賽嗎？</h2>
+    <p>連線比賽會繼續進行，離開後要等下一場才能加入。</p>
+    <button class="primary" id="stay">繼續開車</button>
+    <button class="secondary" id="quit">離開比賽</button>
   </dialog>
   <dialog id="instructions">
     <h2>玩法說明</h2>

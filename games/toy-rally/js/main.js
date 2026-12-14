@@ -1,4 +1,5 @@
-import { courses, createTrack, createRace, stepRace, useBoost, cancelDrift, driftBoostDuration, laps, laneLimit } from './race.js';
+import { colors, courses, createTrack, createRace, stepRace, useBoost, cancelDrift, driftBoostDuration, laps, laneLimit } from './race.js';
+import { createFriends } from './friends.js';
 import { createView } from './scene.js';
 import { createGarage } from './garage.js';
 import { enableSound, setMuted, updateSound, cue } from './sound.js';
@@ -24,6 +25,13 @@ let muted = false;
 const getView = () => view ??= createView(canvas);
 const garage = createGarage(getView,() => choose(selected));
 const settings = garage.selection;
+const friends = createFriends({ settings, course:() => courses[selected], load:begin,
+  restoreSelection(index, car) {
+    Object.assign(settings,car);
+    garage.summary();
+    choose(index);
+  },
+  stop:showMenu, frame:receiveFrame, clock });
 
 // The original records were all set in races against five opponents.
 function bestKey(id) {
@@ -92,7 +100,7 @@ function makeMap() {
 
 function showSignal() {
   const signal = byId('signal');
-  signal.hidden = race.time >= 0.8;
+  signal.hidden = race.mode === 'loading' || race.time >= 0.8;
   if (signal.hidden) return;
   const count = Math.ceil(race.countdown);
   const light = count > 1 ? 'red' : count ? 'amber' : 'green';
@@ -122,7 +130,9 @@ function repaint() {
   const banner = byId('banner');
   const crossing = race.lap > 1 && race.time - race.lapStart < 1.15;
   showSignal();
-  if (crossing) banner.textContent = race.lap === laps ? '最後一圈！' : '第 ' + race.lap + ' 圈';
+  if (race.mode === 'loading') banner.textContent = '等待車手到齊…';
+  else if (race.mode === 'waiting') banner.textContent = '完賽！等待其他車手…';
+  else if (crossing) banner.textContent = race.lap === laps ? '最後一圈！' : '第 ' + race.lap + ' 圈';
   else banner.textContent = '';
   byId('boost').classList.toggle('ready',race.stars === 3);
   byId('power').textContent = race.boost > 0 ? '衝刺中' : race.stars === 3 ? '加速！' : '集星加速';
@@ -131,6 +141,7 @@ function repaint() {
   hud.classList.toggle('bump',race.bump > 0);
   Array.from(byId('stars').children).forEach((star,i) => star.classList.toggle('lit',i < race.stars));
   markers.forEach((dot,i) => {
+    dot.style.display = race.drivers[i].dnf ? 'none' : '';
     const {position} = track.frame(race.drivers[i].distance);
     dot.setAttribute('cx',position.x);
     dot.setAttribute('cy',position.z);
@@ -139,11 +150,12 @@ function repaint() {
 
 function setControl(id, key) {
   // Consume taps immediately, even if the pointer is released before the next frame.
-  if (key === 'boost') useBoost(race,cue);
+  if (key === 'boost' && !race?.online) useBoost(race,cue);
   if (key) held.set(id,key);
   else held.delete(id);
   active.clear();
   for (const name of held.values()) active.add(name);
+  if (race?.online && driving()) transmit(key === 'boost');
   for (const button of document.querySelectorAll('[data-key]')) {
     button.classList.toggle('held',active.has(button.dataset.key));
   }
@@ -168,14 +180,28 @@ function showMenu() {
 }
 
 function start() {
+  begin(courses[selected].id);
+}
+
+function begin(courseId, roster, you) {
   pausePanel.close();
   resultPanel.close();
   clearControls();
   enableSound();
   try {
     getView();
-    if (track?.id !== courses[selected].id) track = createTrack(courses[selected]);
-    race = createRace(track,settings);
+    if (track?.id !== courseId) track = createTrack(courses.find(c => c.id === courseId));
+    race = createRace(track,roster ? { opponents:roster.length - 1 } : settings);
+    if (roster) {
+      race.mode = 'loading';
+      race.online = true;
+      const order = [roster.find(c => c.id === you), ...roster.filter(c => c.id !== you)];
+      order.forEach(({ id,color,style },i) => {
+        Object.assign(race.drivers[i], { number:id, paint:colors[color], style });
+      });
+    }
+    byId('pause').setAttribute('aria-label',roster ? '離開比賽' : '暫停比賽');
+    byId('pause').querySelector('use').setAttribute('href',roster ? '#back' : '#pause-icon');
     view.load(track,race.drivers);
     view.resize();
     makeMap();
@@ -191,10 +217,55 @@ function start() {
   document.activeElement?.blur();
   pendingTime = 0;
   lastFrame = performance.now();
-  cue('tick');
+  if (!roster) cue('tick');
+  return true;
+}
+
+function transmit(boost = false) {
+  friends.input(Number(active.has('right')) - Number(active.has('left')) || steering, active.has('brake'), boost);
+}
+
+// Local best times and solo physics never consume a network result. The
+// renderer follows our own car at index 0, regardless of the seating order.
+function receiveFrame(message) {
+  if (!race?.online) return;
+  const { cars, time, countdown } = message;
+  const self = cars.find(c => c.id === race.player.number);
+  const { rank,lap,lapStart,stars,boost,bump,flash,driftAngle,driftCharge,driftBoost } = self;
+  Object.assign(race, { time,countdown,rank,lap,lapStart,stars,boost,bump,flash,driftAngle,driftCharge,driftBoost });
+  race.collected = new Set(self.collected.map(i => track.items[i]));
+  for (const driver of race.drivers) {
+    const target = cars.find(c => c.id === driver.number);
+    const { speed,sideSpeed,finish,dnf,driftAngle } = target;
+    Object.assign(driver, { speed,sideSpeed,finish,dnf,driftAngle,target });
+    if (countdown || finish !== null || race.mode === 'loading') {
+      driver.distance = target.distance;
+      driver.lane = target.lane;
+    }
+  }
+  race.mode = self.finish !== null ? 'waiting' : countdown ? 'countdown' : 'racing';
+  for (const event of self.events) cue(event);
+}
+
+function drawOnline(seconds) {
+  if (driving()) transmit();
+  // Smooth the gap between authoritative 20 Hz updates on faster displays.
+  const amount = Math.min(1, seconds / 0.05);
+  for (const d of race.drivers) {
+    if (!d.target) continue;
+    d.distance += (d.target.distance - d.distance) * amount;
+    d.lane += (d.target.lane - d.lane) * amount;
+  }
+  updateSound(driving() ? race : null, active.has('brake'));
+  repaint();
 }
 
 function pause() {
+  if (race?.online) {
+    clearControls();
+    friends.confirmExit();
+    return;
+  }
   if (!race || !['countdown','racing'].includes(race.mode)) return;
   previousMode = race.mode;
   race.mode = 'paused';
@@ -329,8 +400,12 @@ window.addEventListener('keydown',event => {
   }
 });
 window.addEventListener('keyup', event => { if (keyMap[event.code]) setControl(event.code); });
-window.addEventListener('blur',pause);
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+function focusLost() {
+  if (race?.online) clearControls();
+  else pause();
+}
+window.addEventListener('blur',focusLost);
+document.addEventListener('visibilitychange', () => { if (document.hidden) focusLost(); });
 window.addEventListener('resize',() => {
   if (byId('garage').open) return garage.draw();
   clearControls();
@@ -340,6 +415,7 @@ window.addEventListener('resize',() => {
 
 function advance(seconds) {
   if (!race || race.mode === 'paused' || race.mode === 'finished') return;
+  if (race.online) return drawOnline(seconds);
   pendingTime += seconds;
   while (pendingTime >= 1/120) {
     stepRace(race,active,1/120,cue,steering);
@@ -370,15 +446,15 @@ window.render_game_to_text = () => {
     const editing = byId('garage').open;
     return JSON.stringify({
       mode:editing ? 'garage' : byId('instructions').open ? 'instructions' : 'menu',
-      course:courses[selected].id, settings:editing ? garage.preview : settings,
+      course:courses[selected].id, settings:editing ? garage.preview : settings, friends:friends.state,
     });
   }
   const position = driver => ({
-    paint:driver.paint,style:driver.style,
+    paint:driver.paint,style:driver.style,number:driver.number,dnf:driver.dnf,
     distance:number(driver.distance),lane:number(driver.lane),speed:number(driver.speed),finished:driver.finish !== null,
   });
   return JSON.stringify({
-    mode:race.mode, course:track.id, length:number(track.length),
+    mode:race.mode, course:track.id, length:number(track.length), friends:friends.state,
     settings, signal:byId('signal').hidden ? null : byId('signal').dataset.light,
     axes:'m forward from start, lateral m right of center, x limits ±' + laneLimit.toFixed(3) + ', speed m/s',
     lap:race.lap,laps,rank:race.rank,time:number(race.time),countdown:number(race.countdown),

@@ -2,7 +2,7 @@ import { colors, styles } from './race.js';
 import { enableSound, cue } from './sound.js';
 
 const key = 'toyRally.garage.v1';
-const modelNames = {sport:'疾風跑車', retro:'復古敞篷', rally:'越野拉力'};
+export const modelNames = {sport:'疾風跑車', retro:'復古敞篷', rally:'越野拉力'};
 const paintNames = ['櫻桃紅','海洋藍','芒果黃','葡萄紫','青蘋綠','草莓粉','寶石藍','雪花白'];
 const byId = id => document.getElementById(id);
 const hex = color => '#' + colors[color].toString(16).padStart(6,'0');
@@ -112,5 +112,5 @@ export function createGarage(getView, onSave) {
   stage.onpointerup = stage.onpointercancel = stage.onlostpointercapture = event => {
     if (event.pointerId === drag?.id) drag = null;
   };
-  return {selection,preview,draw};
+  return {selection,preview,draw,summary};
 }
