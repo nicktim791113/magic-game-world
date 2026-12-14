@@ -141,7 +141,7 @@ h1, h2, .card-title { margin: 0; color: var(--cream); font-family: var(--heading
 
 .portal-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(0.68rem, 0.9vw, 0.95rem);
 }
 

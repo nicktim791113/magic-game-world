@@ -52,4 +52,10 @@ export const games = [
     description: '切換車道，避開迎面來車。',
     files: ['index.html', 'manifest.webmanifest', 'service-worker.js', 'assets'],
   },
+  {
+    slug: 'toy-rally',
+    title: '玩具飛車隊',
+    description: '開著小熊賽車，在三間房裡集星衝刺。',
+    files: ['index.html', 'style.css', 'manifest.webmanifest', 'sw.js', 'js', 'art', 'lib'],
+  },
 ];

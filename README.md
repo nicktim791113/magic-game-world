@@ -1,6 +1,6 @@
 # 魔法遊戲世界
 
-從同一個入口進入八款現有遊戲。每款遊戲都收在 `games/` 底下，保有自己的原始碼、頁面、存檔與離線範圍。魔法小皇宮的九個小遊戲仍由原本的城堡選單進入。
+從同一個入口進入九款遊戲。每款遊戲都收在 `games/` 底下，保有自己的原始碼、頁面、存檔與離線範圍。魔法小皇宮的九個小遊戲仍由原本的城堡選單進入。
 
 [遊戲網站](https://nicktim791113.github.io/magic-game-world/)
 
@@ -20,7 +20,7 @@ npm run dev
 | 想修改 | 位置 |
 |---|---|
 | 入口版面、文字、安裝說明 | [portal/](portal/) |
-| 八扇門的名稱、路徑和靜態遊戲發布清單 | [scripts/games.mjs](scripts/games.mjs) |
+| 傳送門的名稱、路徑和靜態遊戲發布清單 | [scripts/games.mjs](scripts/games.mjs) |
 | 各遊戲程式與資產 | [games/](games/) |
 | 共用工作方式 | [AGENTS.md](AGENTS.md) |
 | 來源版本、各遊戲工作規則與測試方式 | [整合盤查](docs/整合盤查.md) |
@@ -35,7 +35,7 @@ npm run preview -- --port 4174 --mount /magic-game-world/
 
 [Pages 子路徑預覽](http://127.0.0.1:4174/magic-game-world/) 模擬專案型 GitHub Pages。相同的 `dist/` 可部署在網站根目錄或子路徑。
 
-[GitHub Actions 發布流程](.github/workflows/pages.yml) 隨新儲存庫的 `main` 分支建置、驗證並部署 `dist/`。「魔法遊戲世界」入口和八個 `games/` 路徑由同一個 Pages 網址提供。流程依照 [GitHub Pages 自訂工作流程文件](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)。
+[GitHub Actions 發布流程](.github/workflows/pages.yml) 隨新儲存庫的 `main` 分支建置、驗證並部署 `dist/`。「魔法遊戲世界」入口和各個 `games/` 路徑由同一個 Pages 網址提供。流程依照 [GitHub Pages 自訂工作流程文件](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)。
 
 ## 安裝、離線和存檔
 

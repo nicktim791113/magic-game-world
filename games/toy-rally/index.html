@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#152753">
+  <title>玩具飛車隊｜魔法遊戲世界</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./art/icon-192.png">
+  <link rel="apple-touch-icon" href="./art/icon-192.png">
+  <link rel="preload" href="./art/rally.webp" as="image">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./js/main.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q6 7 0 14"/></symbol>
+    <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+    <symbol id="question" viewBox="0 0 24 24"><path d="M7.6 8a4.5 4.5 0 1 1 7 3.1Q12 12.6 12 15m0 4v.3"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></symbol>
+    <symbol id="pause-icon" viewBox="0 0 24 24"><path stroke-width="5" d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="dash" viewBox="0 0 24 24"><path stroke-width="3.6" d="m4 5 6 7-6 7M14 5l6 7-6 7"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path stroke-width="3.8" d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="left" viewBox="0 0 24 24"><path stroke-width="4.3" d="m15 4-8 8 8 8"/></symbol>
+  </svg>
+
+  <canvas id="road" aria-label="第三人稱玩具賽道"></canvas>
+  <main id="menu">
+    <a data-world-home href="../../" class="home"><svg><use href="#back"/></svg>返回遊戲世界</a>
+    <h1><span>玩具</span>飛車隊</h1>
+    <section class="picker" aria-labelledby="pick-title">
+      <h2 id="pick-title">選擇賽道</h2>
+      <div id="tracks" role="group" aria-labelledby="pick-title"></div>
+      <button class="primary" id="start">開始競速<svg><use href="#dash"/></svg></button>
+    </section>
+  </main>
+  <nav id="tools" aria-label="遊戲選項">
+    <button id="help" class="round" aria-label="玩法說明" title="玩法說明"><svg><use href="#question"/></svg></button>
+    <button id="sound" class="round" aria-label="關閉音效"><svg><use href="#speaker"/></svg></button>
+    <button id="fullscreen" class="round" aria-label="切換全螢幕" title="切換全螢幕 (F)"><svg><use href="#expand"/></svg></button>
+    <button id="pause" class="round" aria-label="暫停比賽" hidden><svg><use href="#pause-icon"/></svg></button>
+  </nav>
+  <section id="hud" hidden aria-label="比賽資訊">
+    <div class="race-data">
+      <strong><b id="rank">6</b> / 6</strong>
+      <div><span id="lap">第 1 / 3 圈</span><time id="time">00:00.00</time></div>
+    </div>
+    <svg id="map" viewBox="-53 -43 106 86" aria-label="車手位置"></svg>
+    <div id="banner" aria-live="polite"></div>
+    <div id="speed"><b>0</b> km/h</div>
+    <button id="boost" data-key="boost" aria-label="使用星星加速">
+      <span id="stars"><i>★</i><i>★</i><i>★</i></span>
+      <span id="power">加速</span><kbd>空白鍵</kbd>
+    </button>
+    <div id="steering">
+      <button data-key="left" aria-label="向左"><svg><use href="#left"/></svg></button>
+      <button data-key="right" aria-label="向右"><svg><use href="#left"/></svg></button>
+    </div>
+    <div id="pedals">
+      <button data-key="brake">煞車</button>
+      <button data-key="gas">油門</button>
+    </div>
+  </section>
+  <dialog id="instructions">
+    <h2>玩法說明</h2>
+    <p>開紅色 7 號車，和五位對手比三圈，最先衝過終點就獲勝！</p>
+    <ul>
+      <li>自動前進，按 <b>← →</b> 轉向。彎道往內切，避開護欄。</li>
+      <li>按住 <b>↑</b> 加大油門，按 <b>↓</b> 煞車。也可以用 WASD 或觸控按鈕。</li>
+      <li>收集 <b>3 顆星星</b>，按空白鍵或點星星加速。開過藍色箭頭也能衝刺。</li>
+    </ul>
+    <form method="dialog"><button class="primary">知道了</button></form>
+  </dialog>
+  <dialog id="break">
+    <h2>暫停比賽</h2>
+    <button id="resume" class="primary">繼續比賽</button>
+    <button class="secondary restart">重新開始</button>
+    <button class="secondary choose">回到選單</button>
+  </dialog>
+  <dialog id="result">
+    <h2 id="place"></h2>
+    <p id="course-name"></p>
+    <strong id="total"></strong>
+    <p id="record"></p>
+    <button class="primary restart">再跑一次</button>
+    <button class="secondary choose">重新選賽道</button>
+  </dialog>
+  <dialog id="error"><h2>無法啟動 3D 賽道</h2><p>請確認瀏覽器支援 WebGL，並開啟圖形加速後重新載入。</p><a href="../../">返回遊戲世界</a></dialog>
+</body>
+</html>
