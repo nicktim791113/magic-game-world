@@ -3,7 +3,7 @@
 // 改版時把 CACHE 版本號 +1，使用者打開就會抓到新檔
 // ============================================================
 const CACHE_PREFIX = `magic-game-world:scoop-stack:${self.registration.scope}:`;
-const CACHE = `${CACHE_PREFIX}1`;
+const CACHE = `${CACHE_PREFIX}3`;
 const ASSETS = [
   './',
   './index.html',
@@ -14,7 +14,13 @@ const ASSETS = [
   './js/physics.js',
   './js/dropper.js',
   './js/game.js',
+  './js/render.js',
   './js/main.js',
+  './assets/valley.webp',
+  './assets/valley-tall.webp',
+  './assets/gelato.png',
+  './assets/mascot.webp',
+  './assets/title.png',
   './lib/matter.min.js',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',

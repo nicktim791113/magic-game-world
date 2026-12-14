@@ -1,90 +1,84 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="utf-8" />
+  <meta charset="utf-8">
   <title>Magic Scoop Stack 🍦 魔法疊疊冰</title>
-  <meta name="viewport"
-        content="width=device-width, initial-scale=1, viewport-fit=cover,
-                 user-scalable=no, maximum-scale=1" />
-  <meta name="description" content="冰淇淋疊疊樂：抓準時機放手，疊得越高分數越高！" />
-
-  <!-- PWA -->
-  <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#ff9ecd" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="ScoopStack" />
-  <link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
-  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png" />
-
-  <link rel="stylesheet" href="css/style.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="抓準擺盪時機，將八種口味的冰淇淋疊上甜筒，挑戰你的最高層數。">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#70d9ea">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="魔法疊疊冰">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <div id="app">
-    <header id="hud">
-      <div class="hud-row">
-        <div class="pill">分數 <strong id="score">0</strong></div>
-        <div class="pill">最高 <strong id="high">0</strong></div>
+  <main id="stage" data-mode="start">
+    <canvas id="game" width="420" height="720" aria-label="冰淇淋堆疊區，點一下、按空白鍵或 Enter 放手"></canvas>
+    <header>
+      <a class="control" href="../../" data-world-home hidden title="返回遊戲世界" aria-label="返回遊戲世界">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10 12 3l8 7v9a2 2 0 0 1-2 2h-4v-7h-4v7H6a2 2 0 0 1-2-2z"/></svg>
+        <span>返回遊戲世界</span>
+      </a>
+      <div class="tools">
+        <button id="sound" class="control" aria-label="音效" title="音效" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="audible" d="M16 8q3 4 0 8m3-11q6 7 0 14"/><path class="silent" d="m16 9 6 6m0-6-6 6"/></svg>
+        </button>
+        <button id="fullscreen" class="control" aria-label="全螢幕" title="全螢幕 (F)" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+        </button>
+        <button id="pause" class="control" aria-label="暫停遊戲" title="暫停遊戲 (P)" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14" stroke-width="5"/></svg>
+        </button>
       </div>
     </header>
-
-    <main id="stage">
-      <canvas id="game" width="420" height="720" aria-label="Magic Scoop Stack"></canvas>
-
-      <!-- 完美對齊提示 -->
-      <div id="perfect-pop" aria-hidden="true">PERFECT +2 🍒</div>
-
-      <!-- 開始畫面 -->
-      <section id="start-screen" class="overlay">
-        <div class="card">
-          <h1>🍦 Magic Scoop Stack</h1>
-          <p class="sub">魔法疊疊冰</p>
-          <ul class="how">
-            <li>球在頂端來回擺盪</li>
-            <li><b>點擊 / 空白鍵</b> 放手</li>
-            <li>對齊下方球可獲得 <b>PERFECT +2</b></li>
-            <li>球掉出畫面或整座塔垮就結束</li>
-          </ul>
-          <button id="btn-start" class="primary">開始遊戲</button>
-          <p class="tip">小提示：先慢慢來，把重心壓在中央。<a href="../../" data-world-home hidden>返回遊戲世界</a></p>
-        </div>
-      </section>
-
-      <!-- Game Over -->
-      <section id="gameover-screen" class="overlay hidden">
-        <div class="card">
-          <h2>塔垮了 🫠</h2>
-          <p class="big">本回合 <strong id="final-score">0</strong> 球</p>
-          <p>最高紀錄 <strong id="final-high">0</strong> 球</p>
-          <p id="new-high" class="hidden">🎉 新紀錄！</p>
-          <button id="btn-restart" class="primary">再來一次</button>
-        </div>
-      </section>
-    </main>
-
-    <footer id="foot">
-      <span>Magic Scoop Stack · PWA</span>
-    </footer>
-  </div>
-
-  <!-- 物理引擎（本地檔案，PWA 離線可用） -->
+    <section id="start-screen" class="screen">
+      <h1><img src="assets/title.png" alt="魔法疊疊冰"></h1>
+      <div class="welcome">
+        <button id="btn-start" class="primary"><i aria-hidden="true"></i>開始遊戲</button>
+        <p class="hint">對準落點，點一下或按空白鍵放手</p>
+        <p class="record" id="personal-best" hidden></p>
+      </div>
+    </section>
+    <section id="hud" hidden aria-label="本局成績">
+      <div><strong id="layers">0</strong><span>層</span></div>
+      <div><strong id="score">0</strong><span>分</span></div>
+    </section>
+    <p id="aim-tip" hidden>對準甜筒，點一下放手</p>
+    <p id="balance-tip" hidden></p>
+    <section id="pause-screen" class="screen shade" hidden>
+      <div class="card">
+        <h2>暫停一下</h2>
+        <p>疊穩一球得 1 分，從第二球起<br>完美對齊再加 2 分。</p>
+        <button id="resume" class="primary"><i aria-hidden="true"></i>繼續遊戲</button>
+        <button id="pause-home" class="secondary">回主選單</button>
+      </div>
+    </section>
+    <section id="gameover-screen" class="screen shade" hidden>
+      <div class="card">
+        <h2 id="result-title">本回合結束</h2>
+        <div class="total"><strong id="final-layers">0</strong> 層</div>
+        <p id="summary"></p>
+        <p id="result-high" class="record"></p>
+        <button id="btn-restart" class="primary"><i aria-hidden="true"></i>再來一次</button>
+        <button id="view-tower" class="secondary">看完整冰塔</button>
+        <button id="results-home" class="secondary">回主選單</button>
+      </div>
+    </section>
+    <button id="back-results" class="control" hidden>返回成績</button>
+    <label id="tower-browser" hidden>
+      <output id="tower-range" for="tower-scroll"></output>
+      <input type="range" id="tower-scroll" aria-label="上下查看冰塔" min="0" step="1">
+    </label>
+  </main>
   <script src="lib/matter.min.js"></script>
-
-  <!-- 遊戲模組（順序很重要：config → 其他） -->
   <script src="js/config.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/physics.js"></script>
   <script src="js/dropper.js"></script>
   <script src="js/game.js"></script>
+  <script src="js/render.js"></script>
   <script src="js/main.js"></script>
-  <script>
-    if (/\/games\/magic-scoop-stack\/(?:index\.html)?$/.test(location.pathname)) {
-      const worldHome = document.querySelector('[data-world-home]');
-      worldHome.hidden = false;
-      worldHome.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') event.stopPropagation();
-      });
-    }
-  </script>
 </body>
 </html>

@@ -1,65 +1,64 @@
-// ============================================================
-// audio.js — Web Audio API 程式合成音效（不用音檔，永遠離線可用）
-// ============================================================
-const Audio = (() => {
-  let ctx = null;
-  let unlocked = false;
-
-  function ensure() {
-    if (!ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      ctx = new AC();
-    }
-    return ctx;
-  }
+// 本機合成短促的木琴和水滴聲，音高隨疊上的層數變化。
+const ScoopAudio = (() => {
+  let context;
+  let muted = false;
+  try { muted = localStorage.getItem('mss_muted') === '1'; } catch {}
 
   function unlock() {
-    if (unlocked) return;
-    const c = ensure();
-    if (!c) return;
-    if (c.state === 'suspended') c.resume();
-    unlocked = true;
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext || muted) return;
+    context ??= new AudioContext();
+    if (context.state === 'suspended') context.resume().catch(() => {});
   }
 
-  function tone({ freq = 440, dur = 0.12, type = 'sine',
-                  gain = 0.18, freqEnd = null, when = 0 } = {}) {
-    const c = ensure(); if (!c) return;
-    const t0 = c.currentTime + when;
-    const osc = c.createOscillator();
-    const g   = c.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, t0);
-    if (freqEnd != null) osc.frequency.exponentialRampToValueAtTime(freqEnd, t0 + dur);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(gain, t0 + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    osc.connect(g).connect(c.destination);
-    osc.start(t0);
-    osc.stop(t0 + dur + 0.02);
+  function note(hz, duration, volume, delay = 0, endHz = hz) {
+    const start = context.currentTime + delay;
+    const oscillator = context.createOscillator();
+    const envelope = context.createGain();
+    oscillator.frequency.setValueAtTime(hz, start);
+    oscillator.frequency.exponentialRampToValueAtTime(endHz, start + duration);
+    envelope.gain.setValueAtTime(0.0001, start);
+    envelope.gain.exponentialRampToValueAtTime(volume, start + 0.009);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    oscillator.connect(envelope).connect(context.destination);
+    oscillator.start(start);
+    oscillator.stop(start + duration + 0.01);
   }
 
-  function play(name) {
-    if (!unlocked) return;
+  function play(name, layers = 0) {
+    if (muted || !context) return;
+    const pitch = [523, 587, 659, 784, 880, 1047][layers % 6];
     switch (name) {
+      case 'start':
+        [523, 659, 784].forEach((hz, i) => note(hz, 0.35, 0.12, i * 0.085));
+        break;
       case 'drop':
-        tone({ freq: 700, freqEnd: 420, dur: 0.10, type: 'triangle', gain: 0.15 });
+        note(690, 0.22, 0.1, 0, 240);
+        break;
+      case 'impact':
+        note(320, 0.16, 0.19, 0, 100);
+        note(150, 0.14, 0.1, 0.03, 220);
         break;
       case 'stack':
-        tone({ freq: 380, freqEnd: 520, dur: 0.10, type: 'sine', gain: 0.18 });
-        tone({ freq: 760, dur: 0.06, type: 'sine', gain: 0.08, when: 0.05 });
-        break;
       case 'perfect':
-        tone({ freq: 660, dur: 0.10, type: 'square', gain: 0.12 });
-        tone({ freq: 880, dur: 0.10, type: 'square', gain: 0.12, when: 0.08 });
-        tone({ freq: 1320, dur: 0.18, type: 'square', gain: 0.10, when: 0.18 });
+        note(pitch, 0.36, 0.14);
+        note(pitch * 2, 0.15, 0.04);
+        if (name === 'perfect') {
+          note(pitch * 1.25, 0.29, 0.09, 0.075);
+          note(pitch * 1.5, 0.44, 0.08, 0.15);
+        }
         break;
       case 'over':
-        tone({ freq: 440, freqEnd: 110, dur: 0.40, type: 'sawtooth', gain: 0.18 });
-        tone({ freq: 220, freqEnd: 80,  dur: 0.50, type: 'sawtooth', gain: 0.14, when: 0.10 });
+        [494, 392, 330, 262].forEach((hz, i) => note(hz, 0.42, 0.12, i * 0.11, hz * 0.94));
         break;
     }
   }
 
-  return { unlock, play };
+  function toggle() {
+    muted = !muted;
+    try { localStorage.setItem('mss_muted', muted ? '1' : '0'); } catch {}
+    unlock();
+    if (!muted) play('stack');
+  }
+  return { unlock, play, toggle, get muted() { return muted; } };
 })();

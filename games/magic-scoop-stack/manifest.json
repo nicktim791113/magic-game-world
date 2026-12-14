@@ -1,14 +1,14 @@
 {
-  "name": "Magic Scoop Stack",
-  "short_name": "ScoopStack",
+  "name": "魔法疊疊冰 Magic Scoop Stack",
+  "short_name": "魔法疊疊冰",
   "description": "魔法疊疊冰：抓準時機放手，疊出最高的冰淇淋塔！",
   "lang": "zh-Hant",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#fff5fb",
-  "theme_color": "#ff9ecd",
+  "background_color": "#9ae6e9",
+  "theme_color": "#70d9ea",
   "categories": ["games", "entertainment"],
   "icons": [
     { "src": "assets/icons/icon-192.png",          "sizes": "192x192", "type": "image/png" },

@@ -1,69 +1,31 @@
-// ============================================================
-// dropper.js — 頂端左右擺盪的投放器，放手後把球丟進物理世界
-// ============================================================
 const Dropper = (() => {
-  let x, dir, speed;
-  let currentFlavor;
-  let armed = false;          // 是否準備好可以放手
-  let lockedUntil = 0;        // 短暫鎖住投放（剛放手後的緩衝）
+  const C = GAME_CONFIG;
+  let angle, rate, flavor, direction;
 
-  function pickFlavor() {
-    const arr = GAME_CONFIG.FLAVORS;
-    return arr[Math.floor(Math.random() * arr.length)];
+  function reload(layers) {
+    // 每球從外側進入。以層數控制節奏，完美加分不會觸發額外加速。
+    direction = layers % 2 ? -1 : 1;
+    angle = -Math.PI / 2;
+    rate = 1.55 + 1.35 * (1 - Math.exp(-layers / 18));
+    const choices = C.FLAVORS.filter(item => item !== flavor);
+    flavor = choices[Math.floor(Math.random() * choices.length)];
   }
 
-  function init() {
-    const W = GAME_CONFIG.WIDTH;
-    x = W / 2;
-    dir = Math.random() > 0.5 ? 1 : -1;
-    speed = GAME_CONFIG.DROPPER_BASE_SPEED;
-    currentFlavor = pickFlavor();
-    armed = true;
-    lockedUntil = performance.now() + 250;
+  function update(dt) {
+    angle = (angle + rate * dt) % (Math.PI * 2);
   }
 
-  function setSpeedByScore(score) {
-    const s = GAME_CONFIG.DROPPER_BASE_SPEED +
-              score * GAME_CONFIG.DROPPER_SPEED_PER_SCORE;
-    speed = Math.min(s, GAME_CONFIG.DROPPER_MAX_SPEED);
+  function aim(camera) {
+    const x = C.WIDTH / 2 + direction * C.SWING * Math.sin(angle);
+    const y = C.DROPPER_Y + camera;
+    const vx = direction * C.SWING * rate * Math.cos(angle) * C.TRANSFER;
+    return { x, y, vx, flavor, path: Physics.trajectory(x, y, vx) };
   }
 
-  function update() {
-    if (!armed) return;
-    const W = GAME_CONFIG.WIDTH;
-    const minX = GAME_CONFIG.DROPPER_MARGIN;
-    const maxX = W - GAME_CONFIG.DROPPER_MARGIN;
-    x += dir * speed;
-    if (x >= maxX) { x = maxX; dir = -1; }
-    if (x <= minX) { x = minX; dir = 1; }
+  function release(camera) {
+    const { x, y, vx } = aim(camera);
+    Physics.release(x, y, vx, flavor);
   }
 
-  // 放手：在 (x, DROPPER_Y) 生成球並給水平初速。
-  // 回傳剛放掉的 body，game.js 可拿去等它 settle 後計分。
-  function release() {
-    if (!armed) return null;
-    if (performance.now() < lockedUntil) return null;
-    const body = Physics.createScoop(x, GAME_CONFIG.DROPPER_Y, currentFlavor);
-    Matter.Body.setVelocity(body, {
-      x: dir * speed * GAME_CONFIG.DROPPER_VX_TRANSFER,
-      y: 0,
-    });
-    Physics.addScoop(body);
-    armed = false;
-    return body;
-  }
-
-  // 球落穩 / Game Over 後重新裝填下一顆
-  function reload() {
-    currentFlavor = pickFlavor();
-    armed = true;
-    lockedUntil = performance.now() + 200;
-  }
-
-  function getX() { return x; }
-  function getFlavor() { return currentFlavor; }
-  function isArmed() { return armed; }
-
-  return { init, update, release, reload, setSpeedByScore,
-           getX, getFlavor, isArmed };
+  return { reload, update, aim, release };
 })();
