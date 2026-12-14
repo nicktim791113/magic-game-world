@@ -1,9 +1,9 @@
 const scope = new URL(self.registration.scope);
 const prefix = 'magic-game-world:toy-rally:' + scope.pathname + ':';
-const name = prefix + 'v3';
+const name = prefix + 'v5';
 const files = [
   './', './index.html', './style.css', './manifest.webmanifest',
-  './js/main.js', './js/race.js', './js/scene.js', './js/rooms.js', './js/kart.js',
+  './js/main.js', './js/race.js', './js/scene.js', './js/rooms.js', './js/kart.js', './js/sound.js', './js/garage.js',
   './lib/three.module.min.js', './art/noto-tc-900.woff2',
   './art/rally.webp', './art/lounge.webp', './art/kitchen.webp', './art/bedroom.webp',
   './art/icon-192.png', './art/icon-512.png',

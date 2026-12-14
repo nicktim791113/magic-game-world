@@ -22,16 +22,19 @@
     <symbol id="pause-icon" viewBox="0 0 24 24"><path stroke-width="5" d="M8 5v14M16 5v14"/></symbol>
     <symbol id="dash" viewBox="0 0 24 24"><path stroke-width="3.6" d="m4 5 6 7-6 7M14 5l6 7-6 7"/></symbol>
     <symbol id="check" viewBox="0 0 24 24"><path stroke-width="3.8" d="m4 12 5 5L20 6"/></symbol>
-    <symbol id="left" viewBox="0 0 24 24"><path stroke-width="4.3" d="m15 4-8 8 8 8"/></symbol>
   </svg>
 
-  <canvas id="road" aria-label="第三人稱玩具賽道"></canvas>
+  <canvas id="road" aria-label="第三人稱玩具賽道，按住畫面左右滑動轉向"></canvas>
   <main id="menu">
     <a data-world-home href="../../" class="home"><svg><use href="#back"/></svg>返回遊戲世界</a>
     <h1><span>玩具</span>飛車隊</h1>
     <section class="picker" aria-labelledby="pick-title">
       <h2 id="pick-title">選擇賽道</h2>
       <div id="tracks" role="group" aria-labelledby="pick-title"></div>
+      <button id="customize" aria-haspopup="dialog">
+        <svg viewBox="0 0 32 24" aria-hidden="true"><path d="M3 11 7 4Q8 2 10 2H22Q24 2 25 4L29 11Q31 12 31 15V20H27V22H23V20H9V22H5V20H1V15Q1 12 3 11Z" fill="var(--paint)"/><path d="M6 11H26M6 15H9M23 15H26"/></svg>
+        選車與對手<small id="spec"></small><svg aria-hidden="true"><use href="#dash"/></svg>
+      </button>
       <button class="primary" id="start">開始競速<svg><use href="#dash"/></svg></button>
     </section>
   </main>
@@ -43,32 +46,57 @@
   </nav>
   <section id="hud" hidden aria-label="比賽資訊">
     <div class="race-data">
-      <strong><b id="rank">6</b> / 6</strong>
+      <strong id="position"><b id="rank"></b> / <span id="field-size"></span></strong>
+      <strong id="solo" hidden>練習</strong>
       <div><span id="lap">第 1 / 3 圈</span><time id="time">00:00.00</time></div>
     </div>
     <svg id="map" viewBox="-53 -43 106 86" aria-label="車手位置"></svg>
+    <div id="signal" role="status" hidden>
+      <i class="red"></i><i class="amber"></i><i class="green"></i>
+      <b id="count"></b>
+    </div>
     <div id="banner" aria-live="polite"></div>
     <div id="speed"><b>0</b> km/h</div>
+    <div id="swipe-hint" hidden>↔ 左右滑動轉向</div>
+    <div id="drift" hidden><span></span><i></i></div>
     <button id="boost" data-key="boost" aria-label="使用星星加速">
       <span id="stars"><i>★</i><i>★</i><i>★</i></span>
       <span id="power">加速</span><kbd>空白鍵</kbd>
     </button>
-    <div id="steering">
-      <button data-key="left" aria-label="向左"><svg><use href="#left"/></svg></button>
-      <button data-key="right" aria-label="向右"><svg><use href="#left"/></svg></button>
-    </div>
-    <div id="pedals">
-      <button data-key="brake">煞車</button>
-      <button data-key="gas">油門</button>
-    </div>
+    <button id="brake" data-key="brake">煞車</button>
   </section>
+  <dialog id="garage" aria-labelledby="garage-title">
+    <div id="turntable">
+      <canvas id="showcase" aria-label="7 號車預覽，左右滑動可旋轉"></canvas>
+      <span class="car-number" aria-hidden="true">07</span>
+      <span class="spin-hint">↔ 左右滑動看車</span>
+    </div>
+    <div class="tuning">
+      <h2 id="garage-title">我的車庫</h2>
+      <button id="cancel-car" aria-label="取消並關閉車庫">×</button>
+      <div>
+        <h3>車款</h3>
+        <div class="options" role="group" aria-label="選擇車款" id="models"></div>
+      </div>
+      <div>
+        <h3>車色<span id="paint-name"></span></h3>
+        <div class="options" role="group" aria-label="選擇車色" id="paints"></div>
+      </div>
+      <div>
+        <h3>電腦對手<span id="rivals-label"></span></h3>
+        <div class="options" role="group" aria-label="電腦對手數量" id="opponents"></div>
+      </div>
+      <button class="primary" id="save-car">選好了<svg aria-hidden="true"><use href="#check"/></svg></button>
+    </div>
+  </dialog>
   <dialog id="instructions">
     <h2>玩法說明</h2>
-    <p>開紅色 7 號車，和五位對手比三圈，最先衝過終點就獲勝！</p>
+    <p>選好 7 號車和對手，綠燈亮就自動出發，跑完三圈！</p>
     <ul>
-      <li>自動前進，按 <b>← →</b> 轉向。彎道往內切，避開護欄。</li>
-      <li>按住 <b>↑</b> 加大油門，按 <b>↓</b> 煞車。也可以用 WASD 或觸控按鈕。</li>
-      <li>收集 <b>3 顆星星</b>，按空白鍵或點星星加速。開過藍色箭頭也能衝刺。</li>
+      <li>按住賽道<b>左右滑動</b>，滑得越遠轉得越多。放手回正，按住紅色煞車減速。</li>
+      <li>彎道往內滑並保持，車尾會甩出去。看到<b>金色火花</b>，放手或滑回中間就能衝刺！</li>
+      <li>集滿<b>三顆星</b>點星星加速。開過藍色箭頭也會衝刺。</li>
+      <li>鍵盤用 <b>← →</b> 或 A、D 轉向，<b>↓</b> 或 S 煞車，空白鍵加速。</li>
     </ul>
     <form method="dialog"><button class="primary">知道了</button></form>
   </dialog>

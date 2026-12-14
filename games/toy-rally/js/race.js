@@ -15,8 +15,16 @@ export const courses = [
   },
 ];
 
-export const colors = [0xef3327, 0x04bed0, 0xffb017, 0x8258ee, 0x83ce26, 0xff669e];
+export const colors = [0xef3327, 0x04bed0, 0xffb017, 0x8258ee, 0x83ce26, 0xff669e, 0x2552bd, 0xffffff];
+export const styles = ['sport', 'retro', 'rally'];
+export const kartScale = 0.8;
+// Keep the tyres inside the kerb, with a slightly forgiving body hitbox.
+export const laneLimit = 4.95 - 0.83 * kartScale;
+const kartLength = 2.38 * kartScale;
+const kartWidth = 1.57 * kartScale;
+const rivalLaneLimit = laneLimit - 0.32;
 export const laps = 3;
+export const driftBoostDuration = 0.9;
 export const wrap = (value, length) => ((value % length) + length) % length;
 const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
 
@@ -56,42 +64,88 @@ export function createTrack(course) {
   return { ...course, frame, length, items };
 }
 
-export function createRace(track) {
-  const drivers = colors.map((paint, index) => ({
-    paint, distance: -3 - Math.floor((5 - index) / 2) * 4.2,
-    lane: index % 2 ? 1.65 : -1.65, speed: 0, sideSpeed: 0, finish: null,
+export function createRace(track, { color = 0, style = 'sport', opponents = 5 } = {}) {
+  const paintIndex = Number.isInteger(color) && colors[color] !== undefined ? color : 0;
+  const styleIndex = Math.max(0, styles.indexOf(style));
+  const rivals = Number.isInteger(opponents) ? clamp(opponents, 0, 5) : 5;
+  // Stagger the two columns ahead of a fixed player start, even in practice.
+  const drivers = Array.from({ length: rivals + 1 }, (_, index) => ({
+    paint: colors[(paintIndex + index) % colors.length],
+    style: styles[(styleIndex + index) % styles.length],
+    distance: -11.4 + index * 2.1 * kartScale,
+    lane: (index % 2 ? 1.65 : -1.65) * kartScale,
+    speed: 0, sideSpeed: 0, finish: null,
   }));
   return {
     track, drivers, player: drivers[0], time: 0, countdown: 3, boost: 0,
-    stars: 0, bump: 0, flash: 0, rank: 6, lap: 1, lapStart: 0, mode: 'countdown',
+    driftDir: 0, driftCharge: 0, driftAngle: 0, driftBoost: 0,
+    stars: 0, bump: 0, flash: 0, rank: drivers.length, lap: 1, lapStart: 0, mode: 'countdown',
     collected: new Set(),
   };
 }
 
+export function cancelDrift(race) {
+  race.driftDir = 0;
+  race.driftCharge = 0;
+}
+
 export function useBoost(race, sound) {
   if (race?.mode !== 'racing' || race.stars !== 3 || race.boost > 0) return;
+  cancelDrift(race);
   race.stars = 0;
   race.boost = 2.2;
   sound('turbo');
 }
 
-function drivePlayer(race, input, dt, sound) {
+function updateDrift(race, turn, steer, brake, dt, sound) {
+  const speed = race.player.speed;
+  if (brake && race.driftBoost > 0) race.driftBoost = race.boost = 0;
+  // Wide entry threshold, more forgiving once sliding. Only an inside turn
+  // charges the tyres. Wiggling down a straight cannot earn a boost.
+  if (brake || race.boost > 0 || speed < 9) {
+    cancelDrift(race);
+  } else if (race.driftDir && (turn * race.driftDir < 0.017 || steer * race.driftDir < 0.29)) {
+    if (race.driftCharge === 1) {
+      race.driftBoost = race.boost = driftBoostDuration;
+      sound('driftBoost');
+    }
+    cancelDrift(race);
+  } else {
+    if (!race.driftDir && Math.abs(turn) >= 0.021 && steer * Math.sign(turn) >= 0.56) {
+      race.driftDir = Math.sign(turn);
+    }
+    if (race.driftDir && race.driftCharge < 1) {
+      race.driftCharge = Math.min(1, race.driftCharge + dt / 0.58);
+      if (race.driftCharge === 1) sound('driftReady');
+    }
+  }
+  const slip = race.driftDir * Math.min(1, race.driftCharge * 2.6);
+  race.driftAngle += (slip - race.driftAngle) * (1 - Math.exp(-dt * 13));
+}
+
+function drivePlayer(race, input, dt, sound, steering) {
   const { player, track } = race;
   const { turn } = track.frame(player.distance);
   const brake = input.has('brake');
-  const steer = Number(input.has('right')) - Number(input.has('left'));
-  const target = brake ? 0 : race.boost > 0 ? 23 : input.has('gas') ? 16.6 : 14;
+  const steer = Number(input.has('right')) - Number(input.has('left')) || steering;
+  updateDrift(race, turn, steer, brake, dt, sound);
+  const target = brake ? 0 : race.boost > 0 ? 23 : race.driftDir ? 15.5 : 16.6;
   player.speed += clamp(target - player.speed, -23 * dt, (race.boost > 0 ? 23 : 10) * dt);
   // Guided steering maintains a forward heading. Curve inertia pushes the kart
   // toward the outer rail, so steering through the inside of a bend pays off.
   const grip = brake ? 1.22 : 1;
   const slide = clamp(-turn * player.speed * player.speed * track.pull * 0.31, -6.6, 6.6);
   const centering = steer ? 0 : -player.lane * 0.32;
-  const sideTarget = (steer * 8.9 * grip + slide + centering) * Math.min(1, player.speed / 5);
-  player.sideSpeed += (sideTarget - player.sideSpeed) * (1 - Math.exp(-dt * 9));
+  // Keep the line through the burst too. The next corner can turn the
+  // opposite way before a player has time to lift their finger.
+  const sideTarget = race.driftDir || race.driftBoost > 0
+    ? clamp((steer * 2.85 - player.lane) * 3.2 + slide * 0.36, -8, 8)
+    : (steer * 8.9 * grip + slide + centering) * Math.min(1, player.speed / 5);
+  player.sideSpeed += (sideTarget - player.sideSpeed) * (1 - Math.exp(-dt * (race.driftDir ? 6 : 9)));
   player.lane += player.sideSpeed * dt;
-  if (Math.abs(player.lane) > 4.12) {
-    player.lane = Math.sign(player.lane) * 4;
+  if (Math.abs(player.lane) > laneLimit) {
+    cancelDrift(race);
+    player.lane = Math.sign(player.lane) * (laneLimit - 0.12);
     player.sideSpeed = -Math.sign(player.lane) * 5;
     if (race.bump <= 0) {
       player.speed *= 0.54;
@@ -107,6 +161,8 @@ function drivePlayer(race, input, dt, sound) {
     const at = item.distance + round * track.length;
     if (before >= at || player.distance < at) continue;
     if (item.kind === 'pad' && Math.abs(player.lane - item.lane) < 2) {
+      cancelDrift(race);
+      race.driftBoost = 0;
       race.boost = Math.max(race.boost, 1.12);
       sound('turbo');
     } else if (item.kind === 'star' && Math.abs(player.lane - item.lane) < 1.6 && race.stars < 3) {
@@ -138,13 +194,13 @@ function driveRivals(race, dt) {
       if (kart === other || other.finish !== null) continue;
       const gap = other.distance - kart.distance;
       const space = kart.lane - other.lane;
-      if (gap > 0 && gap < 5 && Math.abs(space) < 1.9) {
-        side = other.lane + (other.lane > 0 ? -2.45 : 2.45);
-        if (gap < 2.8) pace = Math.min(pace, other.speed * 0.93);
+      if (gap > 0 && gap < 5 * kartScale && Math.abs(space) < 1.9 * kartScale) {
+        side = other.lane + (other.lane > 0 ? -2.45 : 2.45) * kartScale;
+        if (gap < 2.8 * kartScale) pace = Math.min(pace, other.speed * 0.93);
       }
     }
     kart.sideSpeed = clamp((side - kart.lane) * 2.7, -5, 5);
-    kart.lane = clamp(kart.lane + kart.sideSpeed * dt, -3.8, 3.8);
+    kart.lane = clamp(kart.lane + kart.sideSpeed * dt, -rivalLaneLimit, rivalLaneLimit);
     kart.speed += clamp(pace - Math.min(2.7, Math.abs(curve) * 17) - kart.speed, -10 * dt, 8 * dt);
     kart.distance += kart.speed * dt;
     const beyond = kart.distance - track.length * laps;
@@ -152,7 +208,7 @@ function driveRivals(race, dt) {
   }
 }
 
-export function stepRace(race, input, dt, sound) {
+export function stepRace(race, input, dt, sound, steering = 0) {
   if (race.mode === 'countdown') {
     const old = Math.ceil(race.countdown);
     race.countdown = Math.max(0, race.countdown - dt);
@@ -162,17 +218,18 @@ export function stepRace(race, input, dt, sound) {
   }
   if (race.mode !== 'racing') return;
   race.time += dt;
-  for (const key of ['boost','bump','flash']) race[key] = Math.max(0, race[key] - dt);
-  drivePlayer(race, input, dt, sound);
+  for (const key of ['boost','driftBoost','bump','flash']) race[key] = Math.max(0, race[key] - dt);
+  drivePlayer(race, input, dt, sound, steering);
   driveRivals(race, dt);
   const { player, drivers, track } = race;
   for (const kart of drivers.slice(1)) {
-    if (kart.finish !== null || Math.abs(player.distance - kart.distance) >= 2.38) continue;
+    if (kart.finish !== null || Math.abs(player.distance - kart.distance) >= kartLength) continue;
     const gap = player.lane - kart.lane;
-    if (Math.abs(gap) >= 1.57) continue;
+    if (Math.abs(gap) >= kartWidth) continue;
     const sign = gap >= 0 ? 1 : -1;
-    kart.lane = clamp(player.lane - 1.62 * sign, -4, 4);
-    player.lane = clamp(kart.lane + 1.6 * sign, -4, 4);
+    const separation = (kartWidth + 0.05 * kartScale) * sign;
+    kart.lane = clamp(player.lane - separation, -laneLimit, laneLimit);
+    player.lane = clamp(kart.lane + separation, -laneLimit, laneLimit);
     if (race.bump <= 0 && race.boost <= 0) {
       player.speed *= 0.92;
       race.bump = 0.28;

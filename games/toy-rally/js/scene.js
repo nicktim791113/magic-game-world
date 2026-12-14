@@ -1,6 +1,7 @@
 import * as T from '../lib/three.module.min.js';
 import { makeKart } from './kart.js';
 import { buildRoom } from './rooms.js';
+import { kartScale } from './race.js';
 
 const roadY = 0.17;
 function texture(width, height, paint) {
@@ -193,35 +194,187 @@ function makeItems(group, track) {
   return stars;
 }
 
+// The two batches share one quad. Age comes from race time, so pausing or
+// restarting doesn't leave old particles suspended on the track.
+function makeDriftEffects(kart) {
+  const quad = new T.PlaneGeometry();
+  const particle = new T.Object3D();
+  function batch(spark) {
+    const map = texture(64, 64, ctx => {
+      const glow = ctx.createRadialGradient(32, 32, 2, 32, 32, 32);
+      glow.addColorStop(0, '#ffffff');
+      glow.addColorStop(0.44, spark ? '#ffffff36' : '#e0ebff9e');
+      glow.addColorStop(1, '#ffffff00');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, 64, 64);
+      if (spark) {
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.moveTo(32, 2);
+        ctx.quadraticCurveTo(34, 30, 62, 32);
+        ctx.quadraticCurveTo(34, 34, 32, 62);
+        ctx.quadraticCurveTo(30, 34, 2, 32);
+        ctx.quadraticCurveTo(30, 30, 32, 2);
+        ctx.fill();
+      }
+    });
+    const material = new T.MeshBasicMaterial({
+      map, transparent: true, depthWrite: false,
+      blending: spark ? T.AdditiveBlending : T.NormalBlending,
+    });
+    const mesh = new T.InstancedMesh(quad, material, 12);
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = spark ? 2 : 1;
+    kart.add(mesh);
+    return mesh;
+  }
+  const smoke = batch(false);
+  const sparks = batch(true);
+  return function updateDrift(race, yaw) {
+    const slip = Math.abs(race.driftAngle);
+    const blast = race.driftBoost > 0;
+    const ready = race.driftCharge >= 1;
+    smoke.visible = slip > 0.05 && !blast;
+    sparks.visible = blast || (smoke.visible && race.driftCharge > 0);
+    if (!smoke.visible && !sparks.visible) return;
+    smoke.material.opacity = 0.47 * slip;
+    sparks.material.color.setHex(ready || blast ? 0xffbe30 : 0x60edff);
+    sparks.material.opacity = blast ? Math.min(1, race.driftBoost * 6) : 0.45 + 0.55 * race.driftCharge;
+
+    for (let i = 0; i < smoke.count; i++) {
+      const side = i % 2 ? 1 : -1;
+      const spread = 0.5 + 0.4 * Math.cos(i * 4);
+      if (smoke.visible) {
+        const age = (race.time * 2.5 + i / smoke.count) % 1;
+        particle.position.set(side * (0.69 + age * spread * 0.57), 0.13 + age * 0.25, 1 + age * 1.48);
+        particle.rotation.set(-0.51, yaw, 0, 'YXZ');
+        particle.scale.setScalar((0.38 + age) * Math.sin(age * Math.PI));
+        particle.updateMatrix();
+        smoke.setMatrixAt(i, particle.matrix);
+      }
+      if (sparks.visible) {
+        const age = (race.time * 3.6 + i / sparks.count) % 1;
+        const arc = Math.sin(age * Math.PI);
+        const size = (ready || blast ? 0.48 : 0.24) * arc;
+        const x = blast ? 0.21 + spread * age : 0.69 + spread * age * 0.78;
+        const z = blast ? 1.37 + 1.64 * age : 1.07 + 1.08 * age;
+        particle.position.set(side * x, 0.18 + arc * (0.13 + spread * 0.34), z);
+        particle.rotation.set(-0.51, yaw, side * age * 1.6, 'YXZ');
+        particle.scale.set(size, size * (blast ? 1.6 : 1), 1);
+        particle.updateMatrix();
+        sparks.setMatrixAt(i, particle.matrix);
+      }
+    }
+    if (smoke.visible) smoke.instanceMatrix.needsUpdate = true;
+    if (sparks.visible) sparks.instanceMatrix.needsUpdate = true;
+  };
+}
+
+function dispose(root) {
+  const resources = new Set();
+  if (root.background?.isTexture) resources.add(root.background);
+  root.traverse(object => {
+    if (object.isInstancedMesh || object.isDirectionalLight) resources.add(object);
+    if (object.geometry) resources.add(object.geometry);
+    for (const material of [object.material].flat()) {
+      if (material) resources.add(material);
+      if (material?.map) resources.add(material.map);
+    }
+  });
+  for (const resource of resources) resource.dispose();
+}
+
+function createShowroom() {
+  const room = new T.Scene();
+  room.background = texture(512,512,(ctx,w,h) => {
+    const sky = ctx.createLinearGradient(0,0,0,h);
+    sky.addColorStop(0,'#1641a0');
+    sky.addColorStop(0.66,'#4ecaf5');
+    sky.addColorStop(1,'#155bc1');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0,0,w,h);
+    ctx.transform(1,-0.14,0,1,0,0);
+    ctx.fillStyle = '#ffffff30';
+    for (let y=0;y<3;y++) for (let x=0;x<16;x++) {
+      if ((x+y)%2) ctx.fillRect(x*32,154+y*32,32,32);
+    }
+  });
+  const key = new T.DirectionalLight(0xfff3d6,2.3);
+  const rim = new T.DirectionalLight(0xc4edff,2.1);
+  key.position.set(4,7,-5);
+  rim.position.set(-4,3,5);
+  room.add(key,rim,new T.HemisphereLight(0xffffff,0xffd9b9,1.9));
+  function platform(radius, height, y, color) {
+    const disc = new T.Mesh(new T.CylinderGeometry(radius,radius,height,72),new T.MeshPhongMaterial({color}));
+    disc.position.y = y;
+    room.add(disc);
+  }
+  platform(1.94,0.12,-0.23,0x102351);
+  platform(1.96,0.065,-0.14,0xffbf19);
+  platform(1.92,0.11,-0.055,0xfff5dc);
+  return room;
+}
+
 export function createView(canvas) {
   const renderer = new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+  // WebKit can stop presenting an active WebGL canvas after its drawing
+  // buffer is resized. Keep one bounded buffer for both screen orientations.
+  const longest = Math.max(canvas.clientWidth,canvas.clientHeight);
+  const side = Math.min(1920, Math.ceil(longest * Math.min(devicePixelRatio,1.65)));
+  renderer.setSize(side,side,false);
+  renderer.setScissorTest(true);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
   const camera = new T.PerspectiveCamera(57,1,0.09,155);
-  let scene, karts, stars, currentTrack, flames;
-  function resize() {
-    const w = canvas.clientWidth, h = canvas.clientHeight;
-    if (!w || !h) return;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.65, Math.sqrt(2400000/(w*h))));
-    renderer.setSize(w,h,false);
+  let scene, karts, stars, currentTrack, flames, jetPaint, updateDrift, lineup;
+  let showroom, sample;
+  function showKart(showcase, paint, style, angle) {
+    showroom ??= createShowroom();
+    if (!sample || sample.userData.paint !== paint || sample.userData.style !== style) {
+      if (sample) {
+        showroom.remove(sample);
+        dispose(sample);
+      }
+      sample = makeKart(T,paint,7,style);
+      Object.assign(sample.userData,{paint,style});
+      showroom.add(sample);
+    }
+    sample.rotation.y = angle;
+    const [w,h] = resize(showcase);
+    const distance = Math.max(5.5,7 / camera.aspect);
+    camera.position.set(0,0.68 + distance * 0.42,-distance);
+    camera.lookAt(0,0.68,0);
+    camera.fov = 29;
+    camera.updateProjectionMatrix();
+    renderer.render(showroom,camera);
+    // Reparenting a live WebGL canvas into a dialog can blank WebKit's
+    // compositor. Keep it mounted and copy only the requested garage frames.
+    if (showcase.width !== w) showcase.width = w;
+    if (showcase.height !== h) showcase.height = h;
+    showcase.getContext('2d').drawImage(canvas,0,0,w,h,0,0,w,h);
+  }
+  function closeShowroom() {
+    if (showroom) dispose(showroom);
+    showroom = sample = null;
+  }
+  function resize(target = canvas) {
+    const w = target.clientWidth, h = target.clientHeight;
+    if (!w || !h) return [0,0];
+    // Match object-fit: cover at the upper left. Only the visible rectangle
+    // is shaded, and the smaller garage preview needs fewer pixels.
+    const scale = side / Math.max(w,h);
+    const ratio = target === canvas ? scale : Math.min(scale,devicePixelRatio,1.65);
+    const width = Math.ceil(w*ratio), height = Math.ceil(h*ratio);
+    renderer.setViewport(0,side-height,width,height);
+    renderer.setScissor(0,side-height,width,height);
     camera.aspect = w/h;
     camera.updateProjectionMatrix();
+    return [width,height];
   }
-  function load(track, drivers) {
-    if (track === currentTrack) return;
-    if (scene) {
-      const resources = new Set();
-      scene.traverse(object => {
-        if (object.isInstancedMesh || object.isDirectionalLight) resources.add(object);
-        if (object.geometry) resources.add(object.geometry);
-        for (const material of [object.material].flat()) {
-          if (material) resources.add(material);
-          if (material?.map) resources.add(material.map);
-        }
-      });
-      for (const resource of resources) resource.dispose();
-    }
+  function loadCourse(track) {
+    if (scene) dispose(scene);
     scene = new T.Scene();
     scene.background = new T.Color(0xffefd8);
     scene.fog = new T.Fog(track.id === 'bedroom' ? 0xd2c9ff : 0xffebca, 40, 136);
@@ -246,14 +399,26 @@ export function createView(canvas) {
     });
     renderer.shadowMap.needsUpdate = true;
     stars = makeItems(scene,track);
+    currentTrack = track;
+  }
+  function load(track,drivers) {
+    const next = drivers.map(driver => driver.style + driver.paint).join(',');
+    if (track !== currentTrack) loadCourse(track);
+    else if (lineup === next) return;
+    else for (const kart of karts) {
+      scene.remove(kart);
+      dispose(kart);
+    }
+    lineup = next;
     karts = drivers.map((driver,i) => {
-      const kart = makeKart(T,driver.paint,i || 7);
+      const kart = makeKart(T,driver.paint,i || 7,driver.style);
+      kart.scale.setScalar(kartScale);
       scene.add(kart);
       return kart;
     });
     flames = new T.Group();
     const jet = new T.ConeGeometry(0.108,0.96,12);
-    const jetPaint = new T.MeshBasicMaterial({color:0x48f6ff});
+    jetPaint = new T.MeshBasicMaterial({color:0x48f6ff});
     for (const side of [-1,1]) {
       const nozzle = new T.Mesh(jet,jetPaint);
       nozzle.rotateX(Math.PI/2);
@@ -262,20 +427,35 @@ export function createView(canvas) {
     }
     flames.position.z = 1.325;
     karts[0].add(flames);
-    currentTrack = track;
+    updateDrift = makeDriftEffects(karts[0]);
   }
   function draw(race) {
     const {track,player,drivers,time} = race;
     drivers.forEach((driver,i) => {
       const kart = karts[i];
       const behind = player.distance - driver.distance;
-      kart.visible = i === 0 || (driver.finish === null && (behind < 2.5 || behind > 10));
+      kart.visible = i === 0 || (driver.finish === null && (behind < 2.5 * kartScale || behind > 10));
       place(kart, track, driver.distance, driver.lane, roadY + 0.018);
-      kart.rotation.y -= driver.sideSpeed * 0.038;
-      for (const wheel of kart.userData.wheels) wheel.rotation.x = -driver.distance / 0.32;
+      // A negative Y rotation points the nose (-Z) into a right-hand turn.
+      const drift = i === 0 ? race.driftAngle : 0;
+      const yaw = driver.sideSpeed * 0.038 * (1 - Math.abs(drift)) + drift * 0.58;
+      kart.rotation.y -= yaw;
+      for (const wheel of kart.userData.wheels) {
+        const spin = -driver.distance / (0.32 * kartScale);
+        if (i === 0 && wheel.position.z < 0) {
+          // Countersteer before axle spin. Mirrored wheels need the opposite spin.
+          const left = wheel.position.x < 0;
+          wheel.rotation.set(left ? -spin : spin, (left ? Math.PI : 0) + drift * 0.71, 0, 'YXZ');
+        } else {
+          wheel.rotation.x = spin;
+        }
+      }
+      if (i === 0) updateDrift(race, yaw);
     });
     flames.visible = race.boost > 0;
-    flames.scale.z = 0.88 + 0.23 * Math.sin(time*43);
+    const driftBoost = race.driftBoost > 0;
+    jetPaint.color.setHex(driftBoost ? 0xffd453 : 0x48f6ff);
+    flames.scale.z = (driftBoost ? 1.43 : 0.88) + 0.23 * Math.sin(time*43);
     for (const [item,star] of stars) {
       const ahead = item.distance + (race.lap-1)*track.length - player.distance;
       star.visible = !race.collected.has(item) && ahead >= -0.8 && ahead < track.length-9;
@@ -298,5 +478,5 @@ export function createView(canvas) {
     camera.updateProjectionMatrix();
     renderer.render(scene,camera);
   }
-  return { load, resize, draw };
+  return { load, resize, draw, showKart, closeShowroom };
 }

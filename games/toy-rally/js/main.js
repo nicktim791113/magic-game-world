@@ -1,5 +1,7 @@
-import { courses, createTrack, createRace, stepRace, useBoost, laps } from './race.js';
+import { courses, createTrack, createRace, stepRace, useBoost, cancelDrift, driftBoostDuration, laps, laneLimit } from './race.js';
 import { createView } from './scene.js';
+import { createGarage } from './garage.js';
+import { enableSound, setMuted, updateSound, cue } from './sound.js';
 
 const byId = id => document.getElementById(id);
 const canvas = byId('road');
@@ -7,10 +9,9 @@ const hud = byId('hud');
 const menu = byId('menu');
 const pausePanel = byId('break');
 const resultPanel = byId('result');
-const bestKey = id => 'toyRally.best.v1.' + id;
 const keyMap = {
   ArrowLeft:'left', KeyA:'left', ArrowRight:'right', KeyD:'right',
-  ArrowUp:'gas', KeyW:'gas', ArrowDown:'brake', KeyS:'brake', Space:'boost',
+  ArrowDown:'brake', KeyS:'brake', Space:'boost',
 };
 const held = new Map();
 const active = new Set();
@@ -18,8 +19,16 @@ const markers = [];
 let selected = 0;
 let race, view, track, previousMode;
 let lastFrame = 0, pendingTime = 0;
-let audio, engine, volume;
+let drag = null, steering = 0;
 let muted = false;
+const getView = () => view ??= createView(canvas);
+const garage = createGarage(getView,() => choose(selected));
+const settings = garage.selection;
+
+// The original records were all set in races against five opponents.
+function bestKey(id) {
+  return 'toyRally.best.v1.' + id + (settings.opponents === 5 ? '' : '.vs' + settings.opponents);
+}
 
 function best(id) {
   try { return Number(localStorage.getItem(bestKey(id))) || null; }
@@ -30,48 +39,6 @@ function clock(seconds) {
   const two = n => String(n).padStart(2,'0');
   const ticks = Math.round(seconds * 100);
   return two(Math.floor(ticks / 6000)) + ':' + two(Math.floor(ticks / 100) % 60) + '.' + two(ticks % 100);
-}
-
-function enableSound() {
-  if (muted || !window.AudioContext) return;
-  if (!audio) {
-    audio = new AudioContext();
-    engine = audio.createOscillator();
-    engine.type = 'triangle';
-    volume = audio.createGain();
-    volume.gain.value = 0;
-    engine.connect(volume).connect(audio.destination);
-    engine.start();
-  }
-  if (audio.state === 'suspended') audio.resume().catch(() => {});
-}
-
-function cue(event) {
-  if (!audio || muted) return;
-  const notes = {
-    tick:[440], go:[880], star:[880,1320], lap:[660,880,1100], select:[740],
-    finish:[523,659,784,1047,784,1047], turbo:[330,494,740], bump:[108,75],
-  };
-  notes[event].forEach((hz,i) => {
-    const start = audio.currentTime + i * (event === 'finish' ? 0.13 : 0.068);
-    const wave = audio.createOscillator();
-    const gain = audio.createGain();
-    wave.type = event === 'bump' ? 'triangle' : 'sine';
-    wave.frequency.value = hz;
-    gain.gain.setValueAtTime(0.001,start);
-    gain.gain.exponentialRampToValueAtTime(0.105,start+0.016);
-    gain.gain.exponentialRampToValueAtTime(0.001,start+0.24);
-    wave.connect(gain).connect(audio.destination);
-    wave.start(start);
-    wave.stop(start+0.25);
-  });
-}
-
-function engineVolume() {
-  if (!audio) return;
-  const moving = !muted && race?.mode === 'racing' && race.player.speed > 0.1;
-  volume.gain.setTargetAtTime(moving ? 0.052 : 0, audio.currentTime,0.07);
-  if (moving) engine.frequency.setTargetAtTime(52 + race.player.speed * 5, audio.currentTime,0.1);
 }
 
 function choose(index) {
@@ -100,6 +67,9 @@ courses.forEach(({id,title},i) => {
 choose(0);
 
 function makeMap() {
+  byId('field-size').textContent = race.drivers.length;
+  byId('position').hidden = race.drivers.length === 1;
+  byId('solo').hidden = race.drivers.length > 1;
   const map = byId('map');
   const route = [];
   for (let i=0; i<120; i++) {
@@ -113,11 +83,22 @@ function makeMap() {
     const dot = document.createElementNS(map.namespaceURI,'circle');
     dot.setAttribute('r',i ? 2.6 : 4.5);
     dot.setAttribute('fill','#' + paint.toString(16).padStart(6,'0'));
-    dot.setAttribute('stroke',i ? '#14224c' : '#fff');
+    dot.setAttribute('stroke',i || paint === 0xffffff ? '#14224c' : '#fff');
     dot.setAttribute('stroke-width',1.2);
     markers.push(dot);
   });
   map.append(...markers.slice().reverse());
+}
+
+function showSignal() {
+  const signal = byId('signal');
+  signal.hidden = race.time >= 0.8;
+  if (signal.hidden) return;
+  const count = Math.ceil(race.countdown);
+  const light = count > 1 ? 'red' : count ? 'amber' : 'green';
+  signal.dataset.light = light;
+  const label = count ? String(count) : '出發！';
+  if (byId('count').textContent !== label) byId('count').textContent = label;
 }
 
 function repaint() {
@@ -127,12 +108,21 @@ function repaint() {
   byId('lap').textContent = '第 ' + race.lap + ' / ' + laps + ' 圈';
   byId('time').textContent = clock(race.time);
   byId('speed').firstElementChild.textContent = Math.round(race.player.speed * 3.6);
+  const drift = byId('drift');
+  const burst = race.driftBoost > 0;
+  const charged = race.driftCharge === 1;
+  drift.hidden = !burst && race.driftCharge < 0.12;
+  if (!drift.hidden) {
+    drift.classList.toggle('charged',charged);
+    drift.classList.toggle('burst',burst);
+    drift.firstElementChild.textContent = burst ? '甩尾衝刺！' : charged ? '放手衝刺！' : '甩尾蓄力';
+    drift.style.setProperty('--charge',burst ? race.driftBoost / driftBoostDuration : race.driftCharge);
+  }
+  byId('swipe-hint').hidden = race.time > 2 || steering !== 0 || !drift.hidden;
   const banner = byId('banner');
   const crossing = race.lap > 1 && race.time - race.lapStart < 1.15;
-  banner.classList.toggle('crossing',crossing);
-  if (race.countdown > 0) banner.textContent = Math.ceil(race.countdown);
-  else if (race.time < 0.75) banner.textContent = '出發！';
-  else if (crossing) banner.textContent = race.lap === laps ? '最後一圈！' : '第 ' + race.lap + ' 圈';
+  showSignal();
+  if (crossing) banner.textContent = race.lap === laps ? '最後一圈！' : '第 ' + race.lap + ' 圈';
   else banner.textContent = '';
   byId('boost').classList.toggle('ready',race.stars === 3);
   byId('power').textContent = race.boost > 0 ? '衝刺中' : race.stars === 3 ? '加速！' : '集星加速';
@@ -160,6 +150,7 @@ function setControl(id, key) {
 }
 
 function clearControls() {
+  stopDrag(true);
   held.clear();
   setControl(null);
 }
@@ -168,7 +159,7 @@ function showMenu() {
   pausePanel.close();
   resultPanel.close();
   race = null;
-  engineVolume();
+  updateSound(null);
   clearControls();
   menu.hidden = false;
   hud.hidden = byId('pause').hidden = true;
@@ -182,9 +173,9 @@ function start() {
   clearControls();
   enableSound();
   try {
-    view ??= createView(canvas);
+    getView();
     if (track?.id !== courses[selected].id) track = createTrack(courses[selected]);
-    race = createRace(track);
+    race = createRace(track,settings);
     view.load(track,race.drivers);
     view.resize();
     makeMap();
@@ -207,13 +198,14 @@ function pause() {
   if (!race || !['countdown','racing'].includes(race.mode)) return;
   previousMode = race.mode;
   race.mode = 'paused';
-  engineVolume();
+  updateSound(race,false);
   clearControls();
   pausePanel.showModal();
 }
 
 function resume() {
   if (race?.mode !== 'paused') return;
+  enableSound();
   pausePanel.close();
   race.mode = previousMode;
   lastFrame = performance.now();
@@ -223,9 +215,10 @@ function resume() {
 function finish() {
   clearControls();
   const previous = best(track.id);
-  byId('place').textContent = race.rank === 1 ? '冠軍！' : '第 ' + race.rank + ' 名';
+  byId('place').textContent = settings.opponents === 0 ? '練習完成！' : race.rank === 1 ? '冠軍！' : '第 ' + race.rank + ' 名';
   byId('total').textContent = clock(race.time);
-  byId('course-name').textContent = track.title + '・' + laps + ' 圈完賽';
+  const field = settings.opponents === 0 ? '單人' : settings.opponents + ' 台對手';
+  byId('course-name').textContent = track.title + '・' + field + '・' + laps + ' 圈完賽';
   if (!previous || race.time < previous) {
     try {
       localStorage.setItem(bestKey(track.id),String(race.time));
@@ -246,8 +239,9 @@ byId('fullscreen').hidden = !document.fullscreenEnabled;
 byId('fullscreen').onclick = fullscreen;
 byId('sound').onclick = () => {
   muted = !muted;
+  setMuted(muted);
   enableSound();
-  engineVolume();
+  updateSound(race,active.has('brake'));
   cue('select');
   byId('sound').querySelector('use').setAttribute('href',muted ? '#mute' : '#speaker');
   byId('sound').setAttribute('aria-label',muted ? '開啟音效' : '關閉音效');
@@ -255,13 +249,57 @@ byId('sound').onclick = () => {
 byId('start').onclick = start;
 byId('help').onclick = () => byId('instructions').showModal();
 byId('pause').onclick = pause;
+// A second finger doesn't always generate a click while another is steering.
+byId('pause').onpointerdown = event => {
+  if (event.pointerType === 'touch') {
+    event.preventDefault();
+    pause();
+  }
+};
 byId('resume').onclick = resume;
 pausePanel.oncancel = event => { event.preventDefault(); resume(); };
 resultPanel.oncancel = event => { event.preventDefault(); showMenu(); };
 for (const button of document.querySelectorAll('.restart')) button.onclick = start;
 for (const button of document.querySelectorAll('.choose')) button.onclick = showMenu;
+// Only one pointer steers. A second thumb can brake or use a star without
+// moving the steering origin, even if it touched the screen first.
+function driving() {
+  return race?.mode === 'countdown' || race?.mode === 'racing';
+}
+
+function stopDrag(cancelled) {
+  if (cancelled && race) cancelDrift(race);
+  const id = drag?.id;
+  drag = null;
+  steering = 0;
+  if (id !== undefined && canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+}
+
+canvas.onpointerdown = event => {
+  if (!driving() || drag || event.button !== 0) return;
+  event.preventDefault();
+  canvas.setPointerCapture(event.pointerId);
+  const range = Math.min(76,Math.max(46,Math.min(innerWidth,innerHeight) * 0.15));
+  drag = { id:event.pointerId, origin:event.clientX, range };
+};
+canvas.onpointermove = event => {
+  if (drag?.id !== event.pointerId) return;
+  const offset = event.clientX - drag.origin;
+  const amount = Math.min(Math.abs(offset),drag.range);
+  // Let the origin follow long swipes so reversing never needs a full-screen drag.
+  drag.origin = event.clientX - Math.sign(offset) * amount;
+  steering = Math.sign(offset) * Math.max(0,amount - 5) / (drag.range - 5);
+};
+canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = event => {
+  if (drag?.id === event.pointerId) stopDrag(event.type !== 'pointerup');
+};
+for (const name of ['selectstart','contextmenu']) {
+  document.addEventListener(name,event => { if (driving()) event.preventDefault(); });
+}
+
 for (const button of document.querySelectorAll('[data-key]')) {
   button.onpointerdown = event => {
+    if (!driving() || event.button !== 0) return;
     event.preventDefault();
     button.setPointerCapture(event.pointerId);
     setControl(event.pointerId,button.dataset.key);
@@ -293,20 +331,25 @@ window.addEventListener('keydown',event => {
 window.addEventListener('keyup', event => { if (keyMap[event.code]) setControl(event.code); });
 window.addEventListener('blur',pause);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-window.addEventListener('resize',() => { view?.resize(); repaint(); });
+window.addEventListener('resize',() => {
+  if (byId('garage').open) return garage.draw();
+  clearControls();
+  view?.resize();
+  repaint();
+});
 
 function advance(seconds) {
   if (!race || race.mode === 'paused' || race.mode === 'finished') return;
   pendingTime += seconds;
   while (pendingTime >= 1/120) {
-    stepRace(race,active,1/120,cue);
+    stepRace(race,active,1/120,cue,steering);
     pendingTime -= 1/120;
     if (race.mode === 'finished') {
       finish();
       break;
     }
   }
-  engineVolume();
+  updateSound(race,active.has('brake'));
   repaint();
 }
 
@@ -323,16 +366,26 @@ window.advanceTime = ms => {
 };
 window.render_game_to_text = () => {
   const number = v => Math.round(v*100)/100;
-  if (!race) return JSON.stringify({mode:byId('instructions').open ? 'instructions' : 'menu',course:courses[selected].id});
+  if (!race) {
+    const editing = byId('garage').open;
+    return JSON.stringify({
+      mode:editing ? 'garage' : byId('instructions').open ? 'instructions' : 'menu',
+      course:courses[selected].id, settings:editing ? garage.preview : settings,
+    });
+  }
   const position = driver => ({
+    paint:driver.paint,style:driver.style,
     distance:number(driver.distance),lane:number(driver.lane),speed:number(driver.speed),finished:driver.finish !== null,
   });
   return JSON.stringify({
     mode:race.mode, course:track.id, length:number(track.length),
-    axes:'m forward from start, lateral m right of center, x limits ±4.12, speed m/s',
+    settings, signal:byId('signal').hidden ? null : byId('signal').dataset.light,
+    axes:'m forward from start, lateral m right of center, x limits ±' + laneLimit.toFixed(3) + ', speed m/s',
     lap:race.lap,laps,rank:race.rank,time:number(race.time),countdown:number(race.countdown),
     player:position(race.player),rivals:race.drivers.slice(1).map(position),stars:race.stars,
     boost:number(race.boost),bump:number(race.bump),held:[...active],
+    steering:number(steering),driftAngle:number(race.driftAngle),
+    driftCharge:number(race.driftCharge),driftBoost:number(race.driftBoost),muted,
     turn:number(track.frame(race.player.distance).turn),
     items:track.items.filter(item => !race.collected.has(item)).map(item => ({
       kind:item.kind,distance:number(item.distance),lane:item.lane,
