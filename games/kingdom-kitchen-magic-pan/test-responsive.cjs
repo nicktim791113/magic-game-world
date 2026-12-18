@@ -1,95 +1,74 @@
-const fs = require("node:fs");
-const path = require("node:path");
-const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+const { launchBrowser, openKitchen, prepare, cook, stirAndServe } = require("./test-kitchen.cjs");
 
-const url = process.env.MAGIC_KITCHEN_TEST_URL || "http://127.0.0.1:5173/index.html";
-const outDir = path.join(__dirname, "output", "responsive");
+async function checkLayout(page) {
+  const viewport = page.viewportSize();
+  const box = await page.locator("canvas#game").boundingBox();
+  assert.ok(box && Math.abs(box.x) <= 1 && Math.abs(box.y) <= 1, "Canvas is off-center");
+  assert.ok(Math.abs(box.width - viewport.width) <= 1 && Math.abs(box.height - viewport.height) <= 1,
+    `Canvas should fill ${JSON.stringify(viewport)}: ${JSON.stringify(box)}`);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1
+    || document.documentElement.scrollHeight > innerHeight + 1);
+  assert.equal(overflow, false);
+}
 
-const devices = [
-  { name: "desktop-1280x720", viewport: { width: 1280, height: 720 }, isMobile: false },
-  { name: "iphone-390x844", viewport: { width: 390, height: 844 }, isMobile: true },
-  { name: "iphone-landscape-844x390", viewport: { width: 844, height: 390 }, isMobile: true },
-  { name: "ipad-820x1180", viewport: { width: 820, height: 1180 }, isMobile: true },
-  { name: "ipad-landscape-1180x820", viewport: { width: 1180, height: 820 }, isMobile: true }
-];
+async function checkInterruptedDrag(game, { pieces, pot }) {
+  const [first, second] = pieces;
+  await game.touch("touchStart", first);
+  await game.touch("touchMove", pot);
+  await game.touch("touchCancel");
+  const canceled = await game.state("cook");
+  assert.ok(canceled.interactiveTargets.pieces.every(p => !p.placed), "Cancellation committed a drop");
 
-fs.mkdirSync(outDir, { recursive: true });
+  // A resting finger on one ingredient must not transfer control to another finger.
+  await game.touch("touchStart", first);
+  await game.touch("touchStart", first, second);
+  await game.touch("touchMove", first, pot);
+  await game.touch("touchEnd");
+  const result = await game.state("cook");
+  assert.ok(result.interactiveTargets.pieces.every(p => !p.placed), "The second finger hijacked a drag");
+}
+
+async function checkDevice(browser, width, height) {
+  const game = await openKitchen(browser, { width, height }, true);
+  try {
+    await game.state("menu");
+    await checkLayout(game.page);
+    await game.shot("menu");
+    const ingredients = await prepare(game, "corn");
+    await checkInterruptedDrag(game, ingredients.interactiveTargets);
+    const stir = await cook(game, await game.state("cook"));
+    const pot = stir.interactiveTargets.pot;
+    await game.shot("stir");
+    await game.drag(Array.from({ length: 9 }, (_, i) => ({
+      x: pot.x + (i % 2 ? 0.18 : -0.18) * pot.rx,
+      y: pot.y + 0.01 * pot.ry
+    })));
+    const afterWiggle = await game.state("stir");
+    assert.ok(afterWiggle.progress.stir < 0.1, "A straight wiggle counted as stirring");
+    const reward = await stirAndServe(game, pot, width > height ? -1 : 1);
+    assert.equal(reward.collection.find(item => item.id === "corn").count, 1);
+    await game.tap(reward.interactiveTargets.againButton);
+    await game.state("menu");
+    assert.deepEqual(game.errors, []);
+    console.log(`${width}×${height}: touch controls, stirring and serving passed`);
+  } finally {
+    await game.page.close();
+  }
+}
 
 async function main() {
-  const browser = await chromium.launch();
-
-  for (const device of devices) {
-    const context = await browser.newContext({
-      viewport: device.viewport,
-      deviceScaleFactor: device.isMobile ? 2 : 1,
-      isMobile: device.isMobile,
-      hasTouch: device.isMobile
-    });
-    const page = await context.newPage();
-    await page.goto(url, { waitUntil: "networkidle" });
-    await page.waitForTimeout(350);
-
-    const box = await page.locator("canvas").boundingBox();
-    if (!box) throw new Error(`Canvas missing on ${device.name}`);
-
-    const overflow = await page.evaluate(() => ({
-      x: document.documentElement.scrollWidth - window.innerWidth,
-      y: document.documentElement.scrollHeight - window.innerHeight
-    }));
-
-    if (box.x < -1 || box.y < -1) {
-      throw new Error(`${device.name} canvas starts outside viewport: ${JSON.stringify(box)}`);
+  const browser = await launchBrowser();
+  try {
+    for (const [width, height] of [[390, 844], [844, 390], [820, 1180], [1180, 820]]) {
+      await checkDevice(browser, width, height);
     }
-    if (box.x + box.width > device.viewport.width + 1 || box.y + box.height > device.viewport.height + 1) {
-      throw new Error(`${device.name} canvas overflows viewport: ${JSON.stringify({ box, viewport: device.viewport })}`);
-    }
-    if (overflow.x > 1 || overflow.y > 1) {
-      throw new Error(`${device.name} document overflow: ${JSON.stringify(overflow)}`);
-    }
-
-    const state = JSON.parse(await page.evaluate(() => window.render_game_to_text()));
-    if (state.mode !== "menu") {
-      throw new Error(`${device.name} expected menu mode, got ${state.mode}`);
-    }
-    if (device.viewport.height > device.viewport.width && box.height < device.viewport.height * 0.72) {
-      throw new Error(`${device.name} portrait canvas is too small: ${JSON.stringify({ box, viewport: device.viewport })}`);
-    }
-
-    await page.screenshot({ path: path.join(outDir, `${device.name}.png`), fullPage: true });
-    await clickCanvasPoint(page, box, device.viewport, state.interactiveTargets.fruitButtons[0]);
-    await page.waitForTimeout(250);
-    const clickedState = JSON.parse(await page.evaluate(() => window.render_game_to_text()));
-    if (clickedState.mode !== "order") {
-      throw new Error(`${device.name} click mapping failed, expected order mode: ${JSON.stringify(clickedState)}`);
-    }
-    console.log(`${device.name}: canvas ${Math.round(box.width)}x${Math.round(box.height)} at ${Math.round(box.x)},${Math.round(box.y)}`);
-    await context.close();
+  } finally {
+    await browser.close();
   }
-
-  await browser.close();
 }
 
-async function clickCanvasPoint(page, box, viewport, rect) {
-  const point = {
-    x: rect.x + rect.w / 2,
-    y: rect.y + rect.h / 2
-  };
-
-  if (viewport.height > viewport.width) {
-    await page.mouse.click(
-      box.x + box.width - (point.y / 540) * box.width,
-      box.y + (point.x / 960) * box.height
-    );
-    return;
-  }
-
-  await page.mouse.click(
-    box.x + (point.x / 960) * box.width,
-    box.y + (point.y / 540) * box.height
-  );
-}
-
-main().catch((error) => {
+main().catch(error => {
   console.error(error);
-  process.exit(1);
+  process.exitCode = 1;
 });

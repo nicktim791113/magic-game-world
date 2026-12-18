@@ -6,7 +6,8 @@
   "scripts": {
     "serve": "python3 -m http.server 5173 --bind 127.0.0.1",
     "test:flow": "node test-full-flow.cjs",
-    "test:responsive": "node test-responsive.cjs"
+    "test:responsive": "node test-responsive.cjs",
+    "test:edge": "node test-edge.cjs"
   },
   "devDependencies": {
     "playwright": "^1.59.1"
