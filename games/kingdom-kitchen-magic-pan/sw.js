@@ -1,6 +1,6 @@
 const SCOPE = new URL(self.registration.scope);
 const CACHE_PREFIX = `magic-game-world:kingdom-kitchen-magic-pan:${SCOPE.pathname}:`;
-const CACHE_NAME = `${CACHE_PREFIX}v5`;
+const CACHE_NAME = `${CACHE_PREFIX}v9`;
 
 const PRECACHE_URLS = [
   "./",
@@ -10,7 +10,17 @@ const PRECACHE_URLS = [
   "./assets/icons/icon-192.png",
   "./assets/icons/icon-512.png",
   "./assets/icons/maskable-icon-512.png",
-  "./assets/sounds/sunny_kitchen_prep.mp3",
+  "./assets/sounds/royal_garden.mp3",
+  "./assets/sounds/chef_tw.mp3",
+  "./assets/game/foley.js",
+  "./assets/game/rinse.js",
+  "./assets/game/prep.js",
+  "./assets/royal/face-apple.webp",
+  "./assets/royal/face-banana.webp",
+  "./assets/royal/face-carrot.webp",
+  "./assets/royal/face-mushroom.webp",
+  "./assets/royal/face-strawberry.webp",
+  "./assets/royal/face-tomato.webp",
   "./assets/game/sound.js",
   "./assets/game/motion.js",
   "./assets/game/layout.js",
@@ -24,7 +34,6 @@ const PRECACHE_URLS = [
   "./assets/royal/apple.webp",
   "./assets/royal/banana-peeled.webp",
   "./assets/royal/banana.webp",
-  "./assets/royal/bare.webp",
   "./assets/royal/basin.webp",
   "./assets/royal/bear.webp",
   "./assets/royal/board.webp",
@@ -32,6 +41,10 @@ const PRECACHE_URLS = [
   "./assets/royal/brand.webp",
   "./assets/royal/carrot.webp",
   "./assets/royal/corn.webp",
+  "./assets/royal/cob-0.webp",
+  "./assets/royal/cob-1.webp",
+  "./assets/royal/cob-2.webp",
+  "./assets/royal/cob-3.webp",
   "./assets/royal/cut-apple.webp",
   "./assets/royal/cut-banana.webp",
   "./assets/royal/cut-carrot.webp",
@@ -48,7 +61,6 @@ const PRECACHE_URLS = [
   "./assets/royal/dish-strawberry.webp",
   "./assets/royal/jug.webp",
   "./assets/royal/knight.webp",
-  "./assets/royal/leaf.webp",
   "./assets/royal/mushroom.webp",
   "./assets/royal/orange.webp",
   "./assets/royal/pot.webp",

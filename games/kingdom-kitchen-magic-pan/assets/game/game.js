@@ -22,8 +22,9 @@
     carrot:['把紅蘿蔔切片'],tomato:['把番茄切小塊'],mushroom:['把蘑菇切片']
   };
   const art = {};
-  const assetNames = ['brand','room','bear','wink','wow','yum','pot','bowl','jug','spoon',
-    'board','basin','leaf','bare','banana-peeled','princess','prince','knight','wizard',
+  const assetNames = ['brand','room','bear','wink','wow','yum',
+    'face-apple','face-tomato','face-banana','face-strawberry','face-carrot','face-mushroom','pot','bowl','jug','spoon',
+    'board','basin','cob-0','cob-1','cob-2','cob-3','banana-peeled','princess','prince','knight','wizard',
     'bare-orange','bare-strawberry','top-strawberry','peel-orange','peel-banana',
     ...Object.keys(names),...Object.keys(names).map(id=>'cut-'+id),...recipes.map(r=>'dish-'+r.id)];
   const storageKey = 'kingdomKitchenStickers';
@@ -42,8 +43,8 @@
   let view;
   const s = {
     ready:false,mode:'menu',recipe:recipes[0],step:0,steps:[],clock:0,lastInput:0,entered:0,
-    task:{},portions:[],placed:[],wash:0,prep:0,clean:[],selected:null,hand:null,particles:[],
-    transition:null, spoon:{x:0,y:0}, saved:true, cutAt:0
+    task:{},portions:[],placed:[],wash:0,prep:0,station:null,selected:null,hand:null,particles:[],
+    transition:null, spoon:{x:0,y:0}, saved:true
   };
   const clamp = (x,lo=0,hi=1) => Math.max(lo,Math.min(hi,x));
   const dist = (p,b) => Math.hypot(p.x-b.x,p.y-b.y);
@@ -64,6 +65,7 @@
   function cancel(){
     if (s.hand) {
       const {id} = s.hand;
+      if(s.hand.food && s.mode==='prep')s.station.cancel();
       s.hand=null;
       if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
     }
@@ -87,7 +89,7 @@
     s.steps=items.flatMap(kind=>[
       {mode:'wash',kind,title:'搓一搓，洗乾淨',detail:'用手指搓洗'+names[kind]},
       ...prep[kind].map((title,index)=>({mode:'prep',kind,title,index,
-        peel:index===0 && prep[kind].length===2,detail:'在'+names[kind]+'上滑動或點一點'}))
+        peel:index===0 && prep[kind].length===2,detail:(index===0&&kind==='strawberry'?'往上拉':index===0&&prep[kind].length===2?'從上往下拉':kind==='corn'||kind==='orange'?'用手指撥開':'沿著虛線滑動')+'，也可以點一下'}))
     ]);
     const target = recipe.hot?'鍋':'碗';
     s.steps.push(
@@ -112,16 +114,15 @@
     s.task=task;
     s.selected=null;
     s.entered=s.lastInput=s.clock;
-    if (s.mode==='wash') {
+    s.station=null;
+    if(s.mode==='wash'){
       s.wash=0;
-      const spots={
-        banana:[[.46,-.31],[.29,.07],[.08,.31],[-.27,.48]],
-        carrot:[[.11,-.23],[-.14,-.04],[.065,.11],[-.24,.37]]
-      };
-      s.clean=(spots[task.kind]||[[-.34,-.23],[.27,-.13],[-.19,.28],[.26,.34]])
-        .map(([x,y])=>({x,y,life:1}));
+      s.station=new KitchenRinse(art[task.kind],task.kind);
     }
-    if (s.mode==='prep') {s.prep=0;s.cutAt=-1;}
+    if(s.mode==='prep'){
+      s.prep=0;
+      s.station=new KitchenPrep(art,task);
+    }
     if (s.mode==='stir') s.spoon={x:.22,y:.05};
     if (s.mode==='reward') {
       const id=s.recipe.id;
@@ -132,8 +133,11 @@
     }
     updateLayout();
     status.textContent=task.title||'選一道料理';
-    if (s.mode!=='menu') sound.speak(task.title+(task.detail?'。'+task.detail:''));
-    else sound.stopSpeech();
+    const cue={order:'welcome',wash:'wash',book:'book',reward:'reward',cook:s.recipe.hot?'pot':'bowl',
+      pour:s.recipe.id==='orange'?'juice':'pour',stir:'stir',ladle:'ladle',serve:'serve',
+      prep:task.peel?({corn:'leaf',strawberry:'berry'})[task.kind]||'peel':
+        ['orange','corn'].includes(task.kind)?task.kind:'slice'};
+    sound.speak(cue[s.mode]);
     if (s.mode==='reward') {
       sound.effect('reward');
       burst({x:view.cx,y:view.cy},'star',35);
@@ -172,40 +176,33 @@
     } else sound.effect('success');
     next();
   }
-  function work(p,amount){
-    if (s.transition) return;
-    if (s.mode==='wash'){
-      const localPos=local(p,view.t.food);
-      const sorted=s.clean.slice().sort((a,b)=>dist(a,localPos)-dist(b,localPos));
-      let water=amount*4;
-      for (const spot of sorted){
-        const removed=Math.min(water,spot.life);
-        spot.life-=removed;
-        water-=removed;
-      }
-      s.wash=clamp(1-s.clean.reduce((sum,d)=>sum+d.life,0)/4);
-      if (s.clock-(s.bubbled||0)>.055) {
-        burst(p,'bubble',3); s.bubbled=s.clock;
-      }
-      sound.effect('wash');
-    } else {
-      s.prep=clamp(s.prep+amount);
-      s.cutAt=s.clock;
-      sound.effect('cut');
-      burst(p,'glint',6);
+  function clean(p,previous,tap=false){
+    const food=view.t.food;
+    const pos=q=>({x:(q.x-food.x)/food.rx,y:(q.y-food.y)/food.rx});
+    const before=s.wash;
+    s.wash=s.station.rub(pos(p),pos(previous),tap,s.clock);
+    if(s.clock-(s.bubbled||0)>.09){
+      burst(p,'bubble',2);
+      s.bubbled=s.clock;
     }
-    if (s[s.mode]>=.9999){
-      s[s.mode]=1;
-      burst(view.t.food,'star',10);
-      transition('finish',.45);
-    }
+    sound.effect('wash',tap?.78:clamp(.46+(s.wash-before)*3,.46,.95));
+    if(s.wash===1)transition('finish',.86);
+  }
+  function portion(){
+    s.prep=s.station.commit();
+    const {peel,kind}=s.task;
+    const soundName=peel?'peel':kind==='corn'?'pluck':kind==='orange'?'peel':'cut';
+    sound.effect(soundName);
+    // Allow the last blade to release even after three rapid taps.
+    if(s.prep===1)transition('finish',s.station.finishTime());
   }
   function mixed(){
     sound.effect('stir');
     if (soup.progress>=.9999) transition('mix',.78);
   }
   function press(button){
-    if (button==='muteButton') {sound.toggleMute();if (!sound.mute) sound.speak(status.textContent);return;}
+    if (button==='muteButton') {sound.toggleMute();return;}
+    if (button==='voiceButton') {sound.toggleVoice();return;}
     if (button==='bgmButton') {sound.toggleBgm();return;}
     sound.effect('tap');
     if (button==='backButton'){
@@ -286,13 +283,15 @@
     if (!d) return;
     const old=h.p;
     h.p=p; h.travel+=d; h.stamp=e.timeStamp; s.lastInput=s.clock;
-    if (h.food && radius(p,t.food)<1.35){
-      if (s.mode==='wash') work(p,Math.min(d/t.food.rx,.7)/4.8);
-      else {
-        const delta=s.task.peel?(s.task.kind==='strawberry'?old.y-p.y:p.y-old.y):
-          Math.max(Math.abs(p.x-old.x),Math.abs(p.y-old.y));
-        h.stroke=Math.max(0,(h.stroke||0)+delta/t.food.ry);
-        if (h.stroke>=.49 && !h.worked){h.stroke=0;h.worked=true;work(p,1/3);}
+    if(h.food){
+      const food=t.food;
+      if(s.mode==='wash'){
+        if(radius(p,food)<1.3 && radius(old,food)<1.45)clean(p,old);
+      }else if(!h.worked){
+        const dx=(p.x-h.start.x)/food.rx,dy=(p.y-h.start.y)/food.ry;
+        if(s.station.drag(dx,dy)){
+          h.worked=true;portion();
+        }
       }
     } else if (h.stir){
       const loc=local(p,t.pot);
@@ -311,8 +310,9 @@
     cancel();
     s.lastInput=s.clock;
     if (h.button && inside(p,h.bounds,5)) press(h.button);
-    else if (h.food && !h.worked && radius(p,view.t.food)<1.35 &&
-      (h.travel<15 || (s.mode==='prep' && dist(p,h.start)<15))) work(p,s.mode==='wash'?.25:1/3);
+    else if(h.food && !h.worked && radius(p,view.t.food)<1.35 && h.travel<14){
+      if(s.mode==='wash')clean(p,p,true);else portion();
+    }
     else if (h.item){
       if (dist(p,h.start)<12 && h.travel<28) s.selected=h.item;
       else complete(h,p);
@@ -327,6 +327,7 @@
     if (!s.ready) return;
     s.clock+=dt;
     soup.update(dt);
+    s.station?.update(dt);
     for (const p of s.particles){
       p.age+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
       p.vy+=(p.type==='bubble'?-1.3:6.4)*view.u*dt;
@@ -341,6 +342,7 @@
   window.render_game_to_text=()=>JSON.stringify({
     ready:s.ready,mode:s.mode,recipe:s.recipe.id,ingredient:s.task.kind||s.recipe.id,
     step:s.step,pending:!!s.transition,progress:{wash:s.wash,prep:s.prep,stir:soup.progress},
+    prepState:s.mode==='prep'?{shown:s.station.shown,total:s.station.count,pull:s.station.pull,steps:s.station.steps}:null,
     collection:recipes.map(({id})=>({id,count:count(id)})),
     soup:{velocity:soup.velocity,pieces:soup.pieces},selected:s.selected?.id||!!s.selected,
     coordinates:'CSS px, origin top left, x right, y down. Soup pieces use unit ellipse.',

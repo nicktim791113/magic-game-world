@@ -17,7 +17,7 @@ window.kitchenLayout = function (width, height, inset, state, recipes) {
   const topBtn = i => button(rx-size/2-i*size*1.15, top+edge+size/2, size,size);
   const t = {
     backButton:button(left+edge+size/2,top+edge+size/2,size,size),
-    muteButton:topBtn(1), bgmButton:topBtn(0)
+    voiceButton:topBtn(2), muteButton:topBtn(1), bgmButton:topBtn(0)
   };
   const large = min(max(48,u*1.03),h*.165);
   const mainButton = () => button(cx,bottom-large*.6,min(w*.73,large*4.4),large);
@@ -54,7 +54,7 @@ window.kitchenLayout = function (width, height, inset, state, recipes) {
     case 'prep': {
       const s = min(w*(tall?.97:.65),workH*(state.mode==='wash'?1.22:1.33));
       t.board = {x:cx,y:cy+s*.012,w:s};
-      t.food = {x:cx,y:cy-s*.059,rx:s*.294,ry:s*.26};
+      t.food = {x:cx,y:cy-s*(state.mode==='wash'?.083:.059),rx:s*.294,ry:s*.26};
       break;
     }
     case 'cook':

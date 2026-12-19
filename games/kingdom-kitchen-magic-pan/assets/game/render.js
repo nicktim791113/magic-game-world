@@ -81,6 +81,10 @@ window.kitchenRender = function (c,art,v,s,soup,sound,recipes,count) {
       path('M-13 -5H-8L0 -12V12L-8 5H-13Z');
       path('M5 -6Q11 0 5 6 M10 -10Q20 0 10 10',true);
     }
+    if(type==='voice'){
+      path('M-12 -10H12Q15 -10 15 -6V5Q15 8 11 8H0L-8 14V8H-12Q-15 8 -15 4V-6Q-15 -10 -12 -10Z');
+      for(const x of [-8,0,8])ellipse(x,-1,2.34,2.34,ivory);
+    }
     if(type==='music'){
       path('M-6 7V-8L10 -12V4 M-6 -4L10 -8',true);
       ellipse(-10,8,6,5,c.fillStyle);ellipse(6,5,6,5,c.fillStyle);
@@ -233,77 +237,45 @@ window.kitchenRender = function (c,art,v,s,soup,sound,recipes,count) {
     c.restore();
   }
   function washPrep(){
-    const b=t.board,f=t.food,kind=task.kind;
+    const b=t.board,f=t.food,r=f.rx;
     const wash=mode==='wash';
-    if (wash){
+    if(wash){
       shadow(b.x,b.y+b.w*.322,b.w*.52,b.w*.094,.51);
       artAt('basin',b.x,b.y,b.w,b.w);
-      if (hand?.food) {
-        const p=hand.p;
-        ellipse(p.x,p.y,f.rx*.29,f.ry*.21,null,'#dbfffd',3);
+      shadow(f.x,f.y+r*.41,r*.92,r*.36,.33);
+      s.station.draw(c,f.x,f.y+sin(clock*2.1)*r*.013,r,clock);
+      for(let i=0;i<7;i++){
+        const theta=i*.891+clock*.19;
+        bubble(f.x+cos(theta)*r*1.18,f.y+sin(theta)*r*.515+r*.132,r*(.037+.019*sin(i+clock)));
       }
-    } else board(b);
-    const progress=s.prep;
-    const r=f.rx;
-    let key=kind;
-    const peeled=({corn:'bare',banana:'banana-peeled',orange:'bare-orange',strawberry:'bare-strawberry'})[kind];
-    if(!wash && task.index===1) key=peeled;
-    const cut=!wash && !task.peel;
-    const sz=r*(cut?1.68:1.82);
-    const x=f.x-(cut?progress*r*.62:0), y=f.y+sin(clock*3)*(wash?r*.033:0);
-    const squash=hand?.food?.96:1;
-    shadow(x,f.y+r*.578,r*.928,r*.226);
-    const tween=min(1,(clock-s.cutAt)/.218);
-    if (!wash && task.peel) {
-      const ratio=max(0,progress-(1-tween)**2/3);
-      const skin=({corn:'leaf',banana:'peel-banana',orange:'peel-orange',strawberry:'top-strawberry'})[kind];
-      if (ratio>0) {
-        artAt(peeled,x,y,sz*squash,sz*.901);
-        const upward=kind==='strawberry';
-        const yy=upward?-.583-sin(ratio*PI)*.38+ratio*.51:ratio*.6;
-        artAt(skin,x-r*ratio*1.16,y+r*yy,r*.75,r*.7,-1.14*ratio);
+      // Occlude the submerged portion behind the near rim, including at the sides.
+      c.save();c.beginPath();
+      for(let i=-40;i<=40;i++){
+        const dx=i/100;
+        c.lineTo(b.x+b.w*dx,b.y+b.w*(.139-.54*dx*dx-1.49*dx**4));
       }
-      if (ratio<1) artAt(kind,x,y,sz*squash,sz*.9,0,1-ratio);
+      c.lineTo(b.x+b.w*.4,b.y+b.w*.36);c.lineTo(b.x-b.w*.4,b.y+b.w*.36);
+      c.closePath();c.clip();
+      artAt('basin',b.x,b.y,b.w,b.w);
+      c.restore();
+      if(s.wash>.55){
+        for(let j=0;j<4;j++){
+          const theta=j*PI/2+.37;
+          star(f.x+r*.655*cos(theta),f.y+r*.55*sin(theta),r*.12*max(0,sin(clock*4+j))*(s.wash-.55)*2.2,'#fffef2');
+        }
+      }
     } else {
-      const start=cut?1-progress*.68:1;
-      if(start>.34) artAt(key,x,y,sz*start*squash,sz*.913*start*squash,hand?.food?.041*sin(clock*28):0);
+      board(b);
+      if(task.peel&&task.kind!=='corn')shadow(f.x,f.y+r*.72,r*.81,r*.19,.28);
+      s.station.draw(c,f.x,f.y+r*.079,r);
     }
-    if (wash){
-      for(const d of s.clean){
-        if (!d.life) continue;
-        const xx=x+d.x*r,yy=y+d.y*f.ry;
-        c.save();c.globalAlpha=d.life*.78;
-        ellipse(xx,yy,r*.099,r*.071,'#a66535');
-        ellipse(xx+r*.085,yy-r*.043,r*.061,r*.063,'#93522c');
-        ellipse(xx+r*.093,yy+r*.076,r*.03,r*.029,'#93522c');c.restore();
-      }
-      for (let i=0;i<6;i++){
-        const a=i*1.047+clock*.31;
-        bubble(x+cos(a)*r*1.12,y+sin(a)*r*.59,r*(.065+.04*sin(i+clock)));
-      }
-    } else if(cut){
-      for(let i=0;i<Math.round(progress*3);i++){
-        const motion=i===Math.round(progress*3)-1?tween:1;
-        const x=f.x+r*(.94-i*.73)*motion,y=f.y+r*((i%2?.292:-.078)-sin(motion*PI)*.244);
-        shadow(x,y+r*.28,r*.357,r*.11);
-        foodPortion(kind,x,y,r*.41,i*.39);
-      }
-    }
-    if (!wash && !task.peel && !a){
-      const dx=f.x+r*(.25-progress*.58);
-      c.save();c.setLineDash([r*.069,r*.071]);
-      c.lineWidth=max(3,r*.036);c.strokeStyle='white';
-      c.beginPath();c.moveTo(dx,f.y-r*.61);c.lineTo(dx,f.y+r*.56);c.stroke();c.restore();
-      star(dx,f.y-r*.61,r*.13,'#fff8a3');
-    }
-    if(hand?.food && !wash){
-      const p=hand.p;
-      star(p.x,p.y,r*.153,'#ffde59');star(p.x,p.y,r*.087,'white');
-    }
-    if (!hand && !a && idle>1.32 && idle%4<3.26){
-      const phase=(idle%1.35)/1.35;
+    if(!hand && !a && idle>1.48 && idle%4<3.46){
+      const turn=(idle%1.5)/1.5;
+      const focus=s.station.aim();
       const flip=task.kind==='strawberry' && task.peel?-1:1;
-      hint(f.x+(wash?cos(phase*tau)*r*.42:0),f.y+(wash?sin(phase*tau)*r*.256:(phase-.5)*r*flip)+u*.31,u*.502);
+      const px=f.x+r*(focus.x+(wash?cos(turn*tau)*.18:0));
+      const py=f.y+r*(focus.y+(wash?sin(turn*tau)*.16:(turn-.43)*flip*.76+.088));
+      hint(px,py+u*.29,u*.475);
     }
   }
   function bubble(x,y,r){
@@ -512,6 +484,7 @@ window.kitchenRender = function (c,art,v,s,soup,sound,recipes,count) {
     c.restore();
   }
   icon('backButton',mode==='menu'?'home':'back');
+  icon('voiceButton','voice',sound.voiceMute);
   icon('muteButton','sound',sound.mute);
   icon('bgmButton','music',sound.bgmMute);
 };

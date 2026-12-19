@@ -1,219 +1,136 @@
 (() => {
-  const prefsKey = "kingdomKitchenAudio";
-  const musicUrl = "./assets/sounds/sunny_kitchen_prep.mp3";
-
-  function narrationVoice() {
-    const voices = window.speechSynthesis.getVoices();
-    const taiwan = voices.filter(voice => /^zh[-_](?:Hant[-_])?TW/i.test(voice.lang));
-    for (const quality of [/premium/i, /enhanced/i, /mei[-\s]?jia|美佳|台灣|臺灣/i, /google/i]) {
-      const match = taiwan.find(voice => quality.test(voice.name));
-      if (match) return match;
-    }
-    return taiwan[0] || voices.find(voice => /^zh[-_](?:HK|Hant)/i.test(voice.lang))
-      || voices.find(voice => /^zh([-_]|$)/i.test(voice.lang));
-  }
-
-  window.KitchenSound = class KitchenSound {
-    constructor() {
+  'use strict';
+  const prefsKey='kingdomKitchenAudio';
+  const musicUrl='./assets/sounds/royal_garden.mp3';
+  const voiceUrl='./assets/sounds/chef_tw.mp3';
+  // Seconds in the Taiwan Mandarin voice track. Short breaks isolate neighboring prompts.
+  const cues={
+    welcome: [0.08,0.9623],
+    wash: [1.2235,1.764],
+    peel: [3.1688,2.0264],
+    leaf: [5.3764,1.3305],
+    berry: [6.8882,0.9172],
+    slice: [7.9866,1.1605],
+    orange: [9.3284,1.3947],
+    corn: [10.9043,1.2725],
+    pot: [12.3581,1.1277],
+    bowl: [13.667,1.118],
+    juice: [14.9663,0.8675],
+    pour: [16.015,0.8494],
+    stir: [17.0457,1.2035],
+    ladle: [18.4304,0.8458],
+    serve: [19.4575,1.003],
+    reward: [20.6417,0.9258],
+    book: [21.7488,0.9096]
+  };
+  window.KitchenSound=class {
+    constructor(){
       let prefs;
-      try {
-        prefs = JSON.parse(localStorage.getItem(prefsKey));
-      } catch {
-        // Private browsing may disable storage.
-      }
-      this.mute = !!prefs?.mute;
-      this.bgmMute = !!prefs?.bgmMute;
-      this.lastEffect = new Map();
-      this.retryAfter = 0;
-      document.addEventListener("visibilitychange", () => {
-        if (document.hidden) {
+      try{prefs=JSON.parse(localStorage.getItem(prefsKey));}catch{}
+      this.mute=!!prefs?.mute;
+      this.bgmMute=!!prefs?.bgmMute;
+      this.voiceMute=!!(prefs?.voiceMute??prefs?.mute);
+      this.token=0;
+      this.seen=new Set();
+      this.retryAfter=0;
+      document.addEventListener('visibilitychange',()=>{
+        if(document.hidden){
           this.stopSpeech();
-          this.ctx?.suspend().catch(() => {});
-        } else if (this.ctx) {
-          this.unlock();
-        }
+          this.ctx?.suspend().catch(()=>{});
+        }else if(this.ctx)this.unlock();
       });
     }
-
-    save() {
-      try {
-        localStorage.setItem(prefsKey, JSON.stringify({ mute: this.mute, bgmMute: this.bgmMute }));
-      } catch {
-        // Keep the current session's preferences.
-      }
+    save(){
+      const {mute,bgmMute,voiceMute}=this;
+      try{localStorage.setItem(prefsKey,JSON.stringify({mute,bgmMute,voiceMute}));}catch{}
     }
-
-    unlock() {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      if (document.hidden || !AudioContext || (this.mute && this.bgmMute)) return;
-      if (!this.ctx) {
-        try {
-          this.ctx = new AudioContext();
-        } catch {
-          return;
-        }
-        this.effects = this.ctx.createGain();
-        this.effects.gain.value = this.mute ? 0 : 1;
-        this.effects.connect(this.ctx.destination);
-        this.music = this.ctx.createGain();
-        this.music.gain.value = 0;
+    unlock(){
+      const Audio=window.AudioContext||window.webkitAudioContext;
+      if(!Audio||document.hidden||(this.mute&&this.bgmMute&&this.voiceMute))return;
+      if(!this.ctx){
+        try{this.ctx=new Audio();}catch{return;}
+        this.music=this.ctx.createGain();
         this.music.connect(this.ctx.destination);
+        this.music.gain.value=0;
+        this.effects=this.ctx.createGain();
+        this.effects.connect(this.ctx.destination);
+        this.effects.gain.value=this.mute?0:.91;
+        this.foley=new KitchenFoley(this.ctx,this.effects);
       }
-      // Safari can interrupt an unlocked context after switching apps.
-      if (this.ctx.state !== "running") this.ctx.resume().catch(() => {});
-      if (!this.bgmMute && !this.loop && !this.loading && performance.now() >= this.retryAfter) {
-        this.startMusic();
-      }
-    }
-
-    async startMusic() {
-      this.loading = true;
-      try {
-        const response = await fetch(musicUrl);
-        if (!response.ok) throw new Error("Music unavailable");
-        const buffer = await this.ctx.decodeAudioData(await response.arrayBuffer());
-        const loop = this.ctx.createBufferSource();
-        loop.buffer = buffer;
-        loop.loop = true;
-        loop.connect(this.music);
-        loop.start();
-        this.loop = loop;
-        this.setMusicLevel(0.25);
-      } catch {
-        // Allow a retry after an offline start without fetching on every touch.
-        this.retryAfter = performance.now() + 15000;
-      } finally {
-        this.loading = false;
+      if(this.ctx.state!=='running')this.ctx.resume().catch(()=>{});
+      if(!this.bgmMute&&!this.loop&&!this.loading&&performance.now()>=this.retryAfter)this.startMusic();
+      if(!this.voiceMute&&!this.voices){
+        this.voices=this.decode(voiceUrl).catch(()=>{this.voices=null;return null;});
       }
     }
-
-    setMusicLevel(fade = 0.07) {
-      if (!this.loop) return;
-      const level = this.bgmMute ? 0 : this.utterance ? 0.075 : 0.23;
-      this.music.gain.setTargetAtTime(level, this.ctx.currentTime, fade);
+    async decode(url){
+      const response=await fetch(url);
+      if(!response.ok)throw Error('Audio unavailable');
+      return this.ctx.decodeAudioData(await response.arrayBuffer());
     }
-
-    toggleMute() {
-      this.mute = !this.mute;
-      this.save();
-      if (this.mute) this.stopSpeech();
-      else this.unlock();
-      if (this.effects) this.effects.gain.setTargetAtTime(this.mute ? 0 : 1, this.ctx.currentTime, 0.01);
+    async startMusic(){
+      this.loading=true;
+      try{
+        const buffer=await this.decode(musicUrl);
+        const src=this.ctx.createBufferSource();
+        src.buffer=buffer;src.loop=true;
+        src.connect(this.music);src.start();
+        this.loop=src;
+        this.level(.34);
+      }catch{this.retryAfter=performance.now()+18000;}
+      finally{this.loading=false;}
     }
-
-    toggleBgm() {
-      this.bgmMute = !this.bgmMute;
-      this.save();
-      if (!this.bgmMute) {
-        this.retryAfter = 0;
-        this.unlock();
-      }
-      this.setMusicLevel();
+    level(fade=.088){
+      if(!this.music)return;
+      const v=this.bgmMute?0:this.voice ? .066 : .23;
+      this.music.gain.setTargetAtTime(v,this.ctx.currentTime,fade);
     }
-
-    stopSpeech() {
-      if (!this.utterance) return;
-      this.utterance = null;
-      window.speechSynthesis.cancel();
-      this.setMusicLevel();
+    toggleMute(){
+      this.mute=!this.mute;this.save();this.unlock();
+      this.effects?.gain.setTargetAtTime(this.mute?0:.91,this.ctx.currentTime,.014);
+      if(!this.mute)this.effect('tap');
     }
-
-    speak(text) {
-      if (!text || this.mute || document.hidden || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
-      if (this.utterance?.text === text && performance.now() - this.lastSpeech < 600) return;
+    toggleBgm(){
+      this.bgmMute=!this.bgmMute;this.save();this.retryAfter=0;
+      this.unlock();this.level();
+    }
+    toggleVoice(){
+      this.voiceMute=!this.voiceMute;this.save();this.unlock();
+      if(this.voiceMute)this.stopSpeech();else this.speak(this.lastCue||'welcome',true);
+    }
+    stopSpeech(){
+      this.token++;
+      if(!this.voice)return;
+      const {source,gain}=this.voice;
+      this.voice=null;
+      gain.gain.setTargetAtTime(0,this.ctx.currentTime,.014);
+      source.stop(this.ctx.currentTime+.068);
+      this.level();
+    }
+    async speak(id,force=false){
       this.stopSpeech();
-      const message = new SpeechSynthesisUtterance(text);
-      const voice = narrationVoice();
-      if (voice) message.voice = voice;
-      message.lang = voice?.lang || "zh-TW";
-      message.rate = 0.92;
-      message.pitch = 1.08;
-      this.utterance = message;
-      this.lastSpeech = performance.now();
-      message.onstart = () => this.setMusicLevel();
-      message.onend = message.onerror = () => {
-        if (this.utterance !== message) return;
-        this.utterance = null;
-        this.setMusicLevel();
+      this.lastCue=id;
+      if(this.voiceMute||document.hidden||!this.voices||!cues[id])return;
+      // No repeated instructions while washing several ingredients in one dish.
+      if(id==='welcome')this.seen.clear();
+      if(!force&&this.seen.has(id)&&id!=='reward')return;
+      const token=this.token;
+      const buffer=await this.voices;
+      if(!buffer||token!==this.token||document.hidden)return;
+      this.seen.add(id);
+      const [offset,duration]=cues[id],when=this.ctx.currentTime+.105;
+      const source=this.ctx.createBufferSource(),gain=this.ctx.createGain();
+      source.buffer=buffer;source.connect(gain);gain.connect(this.ctx.destination);
+      gain.gain.value=.82;
+      this.voice={source,gain};this.level(.04);
+      source.onended=()=>{
+        gain.disconnect();source.disconnect();
+        if(this.voice?.source===source){this.voice=null;this.level(.19);}
       };
-      try {
-        window.speechSynthesis.speak(message);
-      } catch {
-        message.onerror();
-      }
+      source.start(when,offset,duration+.045);
     }
-
-    effect(name) {
-      const ctx = this.ctx;
-      if (!ctx || this.mute || document.hidden) return;
-      const now = ctx.currentTime;
-      const interval = { wash: 0.2, stir: 0.24, pour: 0.35, oops: 0.45 }[name] || 0.06;
-      if (now - this.lastEffect.get(name) < interval) return;
-      this.lastEffect.set(name, now);
-
-      const play = (source, output, from, to, duration, volume, delay = 0) => {
-        const start = now + delay;
-        output.frequency.setValueAtTime(from, start);
-        output.frequency.exponentialRampToValueAtTime(to, start + duration);
-        const envelope = ctx.createGain();
-        envelope.gain.setValueAtTime(0, start);
-        envelope.gain.linearRampToValueAtTime(volume, start + 0.009);
-        envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-        output.connect(envelope).connect(this.effects);
-        source.start(start);
-        source.stop(start + duration);
-      };
-      const tone = (from, to, duration, volume, delay = 0, type = "sine") => {
-        const source = ctx.createOscillator();
-        source.type = type;
-        play(source, source, from, to, duration, volume, delay);
-      };
-      // Soft filtered noise adds a short swish underneath each set of bubbles.
-      const swish = (from, to, duration) => {
-        if (!this.noise) {
-          this.noise = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.5), ctx.sampleRate);
-          const samples = this.noise.getChannelData(0);
-          for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-        }
-        const source = ctx.createBufferSource();
-        source.buffer = this.noise;
-        const filter = ctx.createBiquadFilter();
-        filter.type = "bandpass";
-        source.connect(filter);
-        play(source, filter, from, to, duration, 0.08);
-      };
-      switch (name) {
-        case "tap": tone(660, 790, 0.105, 0.065); break;
-        case "pick": tone(410, 950, 0.18, 0.08); break;
-        case "cut":
-          tone(325, 132, 0.095, 0.11, 0, "triangle");
-          tone(790, 490, 0.058, 0.048);
-          break;
-        case "wash":
-          swish(1700, 920, 0.31);
-          tone(580, 1130, 0.095, 0.043);
-          tone(740, 1350, 0.1, 0.031, 0.07);
-          break;
-        case "drop":
-          tone(180, 550, 0.16, 0.093);
-          tone(435, 920, 0.125, 0.037, 0.08);
-          break;
-        case "pour":
-        case "stir": {
-          if (name === "pour") swish(750, 1600, 0.5);
-          else swish(1150, 480, 0.36);
-          const bubbles = name === "pour" ? [210, 340, 250, 390, 290, 470] : [280, 350, 310];
-          bubbles.forEach((hz, i) => tone(hz, hz * 2, 0.135, 0.043, i * 0.064));
-          break;
-        }
-        case "success":
-        case "reward": {
-          const notes = name === "success" ? [523, 784] : [523, 659, 784, 1047];
-          notes.forEach((hz, i) => tone(hz, hz, 0.42, 0.085, i * 0.115));
-          break;
-        }
-        case "oops": tone(392, 330, 0.19, 0.046); break;
-      }
+    effect(name,strength=1){
+      if(!this.mute&&!document.hidden)this.foley?.effect(name,strength);
     }
   };
 })();
