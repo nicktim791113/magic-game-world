@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>暖暖修繕屋</title>
+  <meta name="theme-color" content="#ffedbe">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./art/icon-192.png">
+  <link rel="apple-touch-icon" href="./art/icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./game.js"></script>
+</head>
+<body>
+  <main id="game" aria-label="暖暖修繕屋">
+    <canvas width="960" height="1708" aria-label="修繕遊戲畫面，可點按或拖曳工具"></canvas>
+    <header>
+      <a id="exit" class="round" href="../../" data-world-home aria-label="返回遊戲世界" title="返回遊戲世界"><span class="arrow"></span></a>
+      <button id="back" class="round" aria-label="回到房間" title="回到房間" hidden><span class="arrow"></span></button>
+      <h1>暖暖修繕屋</h1>
+      <button id="sound" class="round" aria-label="關閉音效" title="關閉音效" aria-pressed="true"><i class="speaker"></i></button>
+      <button id="help" class="round" aria-label="怎麼玩" title="怎麼玩">?</button>
+    </header>
+    <div id="loading" role="status">準備工具中…</div>
+    <section id="room" hidden>
+      <div id="stars" aria-label="整新進度"><i class="star"></i><strong></strong></div>
+      <div id="spots"></div>
+      <div id="guide" class="hint">
+        <img src="art/cat.webp" alt="小幫手暖暖"><p></p>
+      </div>
+      <nav id="rooms" aria-label="選房間"></nav>
+    </section>
+    <section id="work" hidden>
+      <ol id="steps" aria-label="修繕步驟"></ol>
+      <div id="instruction" role="status">
+        <img src="art/cat.webp" alt="">
+        <div><strong></strong><span></span></div>
+      </div>
+      <div id="gauge"><div></div><output></output></div>
+      <div id="styles" aria-label="選擇造型" hidden></div>
+      <button id="restart" class="round again" title="重玩這一關" aria-label="重玩這一關">↻</button>
+    </section>
+    <section id="result" hidden>
+      <div class="ribbon">煥然一新！</div>
+      <button id="compare" class="cream">看整新前</button>
+      <div id="prize"><i class="star"></i> <span></span></div>
+      <div class="result-buttons">
+        <button id="replay" class="cream">再玩一次</button>
+        <button id="return" class="mint">回到房間</button>
+      </div>
+    </section>
+    <dialog id="tutorial" aria-labelledby="how-to">
+      <img src="art/cat.webp" alt="">
+      <h2 id="how-to">跟著暖暖一起修！</h2>
+      <p id="lesson"></p>
+      <form method="dialog"><button class="mint">知道了</button></form>
+    </dialog>
+    <noscript>請開啟 JavaScript 來玩暖暖修繕屋。</noscript>
+  </main>
+</body>
+</html>

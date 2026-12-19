@@ -58,4 +58,13 @@ export const games = [
     description: '開著小熊賽車，在三間房裡集星衝刺。',
     files: ['index.html', 'style.css', 'manifest.webmanifest', 'sw.js', 'js', 'art', 'lib'],
   },
+  {
+    slug: 'sunny-fix',
+    title: '暖暖修繕屋',
+    description: '擦掉髒污、修好窗戶，讓小屋亮晶晶。',
+    files: [
+      'index.html', 'style.css', 'game.js', 'levels.js', 'scenes.js', 'tools.js',
+      'audio.js', 'manifest.webmanifest', 'sw.js', 'art',
+    ],
+  },
 ];

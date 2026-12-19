@@ -212,6 +212,10 @@ h1, h2, .card-title { margin: 0; color: var(--cream); font-family: var(--heading
 .offline-page p { line-height: 1.7; }
 .offline-page .install-button { display: inline-flex; align-items: center; text-decoration: none; }
 
+@media (min-width: 981px) {
+  .portal-card:last-child:nth-child(3n + 1) { grid-column: 2; }
+}
+
 @media (max-width: 980px) {
   .hero h1 { font-size: clamp(2.65rem, 6vw, 4.5rem); }
   .portal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
