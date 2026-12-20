@@ -1,7 +1,8 @@
 import { rooms, levels, styles, stepsFor } from './levels.js';
+import { brushFrame } from './window.js';
 import { WorkshopAudio } from './audio.js';
 import {
-  W, H, sceneTop, tray, loadArt, roomRegion, roomArt, animateRoom, createScene,
+  W, H, sceneTop, toolPose, loadArt, roomRegion, roomArt, animateRoom, createScene,
   drawClose, finishScene, targets, wipe, sparkle, closeY,
 } from './scenes.js';
 
@@ -12,7 +13,7 @@ ctx.scale(2, 2);
 const audio = new WorkshopAudio();
 const saveKey = 'sunnyFix.v1';
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const profile = { room: 0, sound: true, styles: {}, resume: {} };
+const profile = { windowVersion: 2, room: 0, sound: true, styles: {}, resume: {} };
 let mode = 'loading';
 let roomImage;
 let scene;
@@ -44,7 +45,11 @@ function readSave() {
       const style = data.styles?.[id];
       if (Number.isInteger(style) && styles[style]) profile.styles[id] = style;
       const step = data.resume?.[id];
-      if (Number.isInteger(step) && step >= 0 && step < 5) profile.resume[id] = step;
+      if (!Number.isInteger(step) || step < 0) continue;
+      // Map old checkpoints by task. Starting a new window always starts at litter.
+      if (id === 'window' && data.windowVersion !== 2 && step < 5) {
+        profile.resume[id] = [0, 5, 6, 8, 9][step];
+      } else if (step < (id === 'window' ? 10 : 5)) profile.resume[id] = step;
     }
   } catch { /* The game is also playable with browser storage disabled. */ }
 }
@@ -64,6 +69,7 @@ function updateSound() {
 }
 
 function setMode(next, title) {
+  audio.stopStroke();
   mode = next;
   pointer = null;
   for (const screen of ['room', 'work', 'result', 'loading']) {
@@ -163,14 +169,46 @@ function start(level, replay = false) {
   beginStep(replay ? 0 : profile.resume[level.id] || 0);
 }
 
+const toolNames = {
+  tongs: '小夾子', sweep: '小掃把', duster: '除塵撢', spray: '噴霧瓶',
+  scrape: '小刮刀', brush: '毛刷', knock: '玩具槌', vacuum: '吸塵器',
+  glass: '玻璃吸盤', paint: '油漆刷', piece: '新零件', sponge: '小海綿',
+  turn: '螺絲起子', sew: '針和線', glue: '小膠水',
+};
+const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+
+function restPose() {
+  const first = targets(scene, play.step).find((_, i) => !play.cleared.has(i));
+  if (play.fitting) return { x: 240, y: 384, flip: false };
+  if (play.tool === 'vacuum') return { x: 103, y: closeY(493, ratio), flip: false };
+  if (play.tool === 'tongs') return { x: 151, y: closeY(518, ratio), flip: false };
+  if (!first || play.tool === 'paint') return { x: 143, y: closeY(206, ratio), flip: false };
+  const x = clamp(first.x + (first.x > 240 ? -54 : 54), 80, 400);
+  const y = closeY(clamp(first.y + (first.y > 450 ? -48 : 42), 204, 510), ratio);
+  return { x, y, flip: x > 240 };
+}
+
 function beginStep(step) {
   pointer = null;
+  audio.stopStroke();
+  const tool = sequence[step][0];
+  const painting = scene.isWindow && tool === 'paint';
+  const choosing = !scene.isWindow && tool === 'paint';
   play = {
-    step, cleared: new Set(), tool: sequence[step][0], progress: 0, idle: 0,
-    before: false, drag: null, effect: null, pending: false,
+    step, tool, cleared: new Set(), progress: 0, idle: 0, age: 0, started: 0,
+    hits: new Map(), lastHit: -10, before: false, pending: false, active: false,
+    painting, choosing, color: null, still: reducedMotion.matches,
+    fitting: tool === 'glass' || tool === 'piece',
+    rubbing: step === scene.washStep || painting,
   };
+  if (scene.isWindow && step === scene.washStep) {
+    scene.dirt.image.getContext('2d').drawImage(scene.soap, 0, 0);
+  }
+  play.pose = restPose();
   profile.resume[scene.level.id] = step;
   save();
+  $('#work').classList.toggle('window', scene.isWindow);
+  $('#work').classList.toggle('painting', painting);
   $('#steps').replaceChildren(...sequence.map(([, name], i) => {
     const node = document.createElement('li');
     node.className = i < step ? 'finished' : i === step ? 'current' : '';
@@ -181,18 +219,20 @@ function beginStep(step) {
   }));
   $('#instruction strong').textContent = sequence[step][1];
   $('#instruction span').textContent = sequence[step][2];
-  $('#gauge').hidden = $('#restart').hidden = step === 4;
-  $('#styles').hidden = step !== 4;
+  $('#gauge').hidden = choosing;
+  $('#toolName').textContent = toolNames[tool];
+  $('#toolName').hidden = $('#restart').hidden = choosing || painting;
+  $('#styles').hidden = !choosing && !painting;
+  for (const b of $('#styles').children) b.setAttribute('aria-pressed', 'false');
   updateMeter();
   paint();
 }
 
 function updateMeter() {
-  const { step, progress } = play;
-  const percent = Math.round(progress * 100);
+  const percent = Math.round(play.progress * 100);
   $('#gauge div').style.width = percent + '%';
-  $('#gauge output').textContent = step === scene.washStep ? percent + '%' :
-    play.cleared.size + ' / ' + targets(scene, step).length;
+  $('#gauge output').textContent = play.rubbing ? percent + '%' :
+    play.cleared.size + ' / ' + targets(scene, play.step).length;
 }
 
 function showResult(style, celebrate) {
@@ -201,18 +241,19 @@ function showResult(style, celebrate) {
   profile.styles[id] = style;
   delete profile.resume[id];
   save();
-  finishScene(scene, style);
-  play.step = 5;
+  if (!scene.finished || scene.style !== style) finishScene(scene, style);
+  play.step = sequence.length;
+  play.done = true;
   play.before = false;
   play.tool = null;
-  play.drag = null;
+  play.active = false;
   play.reveal = celebrate && !reducedMotion.matches ? 0 : 1;
   setMode('result', name);
   $('#compare').textContent = '看整新前';
   $('.ribbon').textContent = countStars() === levels.length ? '小屋全部修好囉！' : '煥然一新！';
   $('#prize span').textContent = (wasDone ? styles[style].title : '得到一顆星') + '　' + countStars() + ' / ' + levels.length;
   if (celebrate) {
-    audio.play('paint', .8);
+    if (!scene.isWindow) audio.play('paint', .8);
     audio.play('finish');
     burst(240, 330, 'confetti', 80);
   }
@@ -271,63 +312,103 @@ function drawParticles() {
 function finishStep() {
   if (play.progress < 1 || play.pending) return;
   play.pending = true;
-  play.drag = null;
+  play.active = false;
   play.idle = 0;
   pointer = null;
-  audio.play('step', .7);
+  audio.stopStroke();
+  audio.play('step', .65);
   burst(240, 374, 'star', 16);
 }
 
-function act(point) {
-  const { step, tool, cleared } = play;
-  if (step > 3 || play.pending) return;
-  const list = targets(scene, step);
-  const y = closeY(point.y, 1 / ratio);
-  if (step === scene.washStep) {
-    const old = play.progress;
-    play.progress = Math.min(1, wipe(scene, point.x, y) / .86);
-    if (play.progress <= old) return;
-    audio.play(tool);
-    if (Math.random() < .33 || !play.effect) burst(point.x, point.y, 'bubble', 2);
-  } else {
-    let index = -1;
-    let distance = Infinity;
-    const next = list.findIndex((_, i) => !cleared.has(i));
-    list.forEach((item, i) => {
-      if (cleared.has(i)) return;
-      if (step === 3 && !scene.isWindow && next !== i) return;
-      const d = Math.hypot(item.x - point.x, item.y - y);
-      const inRange = scene.isWindow && step >= 2
-        ? Math.abs(item.x - point.x) <= 88 && Math.abs(item.y - y) <= 92
-        : d < Math.max(49, item.r + 14);
-      if (inRange && d < distance) {
-        distance = d;
-        index = i;
-      }
-    });
-    if (index < 0) {
-      if (step === 3) {
-        $('#instruction span').textContent = '跟著小手，放到發光的地方';
-        play.idle = .86;
-      }
-      return;
-    }
-    const hit = displayTarget(list[index]);
-    cleared.add(index);
-    play.progress = cleared.size / list.length;
-    audio.play(step === 3 ? 'snap' : tool === 'glue' ? 'pop' : tool);
-    if (step === 3) $('#instruction span').textContent = sequence[step][2];
-    if (step === 2 && scene.isWindow) {
-      audio.play('shatter');
-      burst(hit.x, hit.y, 'glass', 24);
-    } else {
-      if (step < 2) audio.play('pop');
-      burst(hit.x, hit.y, 'star', 11);
-    }
-  }
-  play.effect = { ...point, expires: clock + .34 };
+// Pose is a screen coordinate. Test, draw and sound all use the same contact
+// point. A small offset on touch drags keeps the working end above the finger.
+function moveTool(point) {
+  const x = clamp(point.x, play.fitting ? 64 : 35, play.fitting ? 416 : 445);
+  const top = play.fitting ? 204 : play.tool === 'brush' ? 187 : 172;
+  const y = clamp(point.y, top, play.fitting ? 534 : 574);
+  play.pose = { x, y, flip: x > 269 || (x >= 211 && play.pose.flip) };
+  play.idle = 0;
+  play.age = Math.max(play.age, .36);
+  return { x, y };
+}
+
+function markHit(point) {
+  play.lastHit = play.age;
+  if (!play.active || play.tool === 'knock') play.started = play.age;
+  play.hitPoint = point;
   updateMeter();
   finishStep();
+}
+
+function material() {
+  if (play.painting || play.tool === 'brush' && scene.isWindow) return 'wood';
+  if (play.tool === 'spray' || play.tool === 'sponge') return 'foam';
+  if (play.tool === 'vacuum') return 'glass';
+  if (['chair', 'bed'].includes(scene.level.id)) return 'fabric';
+  return 'mud';
+}
+
+function act(point, speed = 0) {
+  if (play.choosing || play.pending || (play.painting && play.color === null)) return;
+  const { step, tool, cleared } = play;
+  const { x } = point;
+  const y = closeY(point.y, 1 / ratio);
+  if (Math.abs(y - 377) > 243 || x < 0 || x > W) return;
+  if (play.rubbing) {
+    const coverage = play.painting ? brushFrame(scene, x, y) : wipe(scene, x, y, play.pose.flip);
+    const progress = Math.min(1, coverage / (play.painting ? .84 : .86));
+    if (progress <= play.progress) return;
+    play.progress = progress;
+    if (speed) audio.stroke(tool, speed, material());
+    else audio.play(tool);
+    if (play.age - play.lastHit > .04 || !speed) burst(x, point.y, play.painting ? 'star' : 'bubble', 3);
+    markHit({ x, y });
+    return;
+  }
+
+  const list = targets(scene, step);
+  const next = list.findIndex((_, i) => !cleared.has(i));
+  let index = -1;
+  let distance = Infinity;
+  list.forEach((p, i) => {
+    if (cleared.has(i) || (tool === 'piece' && next !== i)) return;
+    const d = Math.hypot(p.x - x, p.y - y);
+    const inRange = scene.isWindow && ['spray','knock','glass'].includes(tool)
+      ? Math.abs(p.x - x) <= 86 && Math.abs(p.y - y) <= 88
+      : d < Math.max(46, p.r + 10);
+    if (inRange && d < distance) {
+      index = i;
+      distance = d;
+    }
+  });
+  if (index < 0) {
+    if (play.fitting) {
+      $('#instruction span').textContent = '再試一次，把它放進亮亮的空格';
+      play.pose = restPose();
+    }
+    return;
+  }
+  const hit = list[index];
+  const screen = displayTarget(hit);
+  cleared.add(index);
+  play.hits.set(index, play.age);
+  play.progress = cleared.size / list.length;
+  if (!speed) moveTool(screen);
+  if (speed && ['sweep','duster','spray','brush','vacuum'].includes(tool)) {
+    audio.stroke(tool, speed, material());
+  } else audio.play(tool === 'piece' ? 'snap' : tool);
+  if (play.fitting) {
+    $('#instruction span').textContent = sequence[step][2];
+    play.pose = restPose();
+  }
+  if (tool === 'knock' && scene.isWindow) {
+    audio.play('shatter');
+    burst(screen.x, screen.y, 'glass', 15);
+  } else {
+    const soap = tool === 'spray' || tool === 'brush';
+    burst(screen.x, screen.y, soap ? 'bubble' : 'star', soap ? 14 : 8);
+  }
+  markHit(hit);
 }
 
 function position(event) {
@@ -335,45 +416,75 @@ function position(event) {
   return { x: (event.clientX - r.left) * W / r.width, y: (event.clientY - r.top) * H / r.height };
 }
 
+function inWorkArea(p) {
+  return p.y >= 145 && p.y <= 610 && p.x >= 0 && p.x <= W;
+}
+
 canvas.addEventListener('pointerdown', event => {
-  if (mode !== 'work' || pointer || play.pending || play.step >= 4 || event.button !== 0) return;
-  event.preventDefault();
+  if (mode !== 'work' || pointer || play.pending || play.choosing || event.button !== 0) return;
   const point = position(event);
-  pointer = { id: event.pointerId, last: point, fromTray: Math.hypot(point.x - tray.x, point.y - tray.y) < 79 };
+  if (!inWorkArea(point) || (play.painting && play.color === null)) return;
+  event.preventDefault();
+  pointer = { id: event.pointerId, down: point, last: point, time: event.timeStamp, previous: play.progress };
   canvas.setPointerCapture(pointer.id);
-  play.idle = 0;
-  if (play.step !== 3 || pointer.fromTray) play.drag = point;
-  if (play.step < 3) act(point);
+  play.active = true;
+  const contact = moveTool(point);
+  play.started = play.age;
+  if (!play.fitting) act(contact);
 });
 
 canvas.addEventListener('pointermove', event => {
-  if (pointer?.id !== event.pointerId) return;
-  const p = position(event);
+  if (mode !== 'work' || play.pending) return;
+  const raw = position(event);
+  if (!pointer) {
+    if (event.pointerType === 'mouse' && !event.buttons && inWorkArea(raw)) moveTool(raw);
+    return;
+  }
+  if (pointer.id !== event.pointerId) return;
   const a = pointer.last;
+  const offset = event.pointerType === 'touch'
+    ? Math.min(29, Math.hypot(raw.x - pointer.down.x, raw.y - pointer.down.y) * .65) : 0;
+  const p = { x: raw.x, y: raw.y - offset };
+  const length = Math.hypot(p.x - a.x, p.y - a.y);
+  const speed = clamp(length / Math.max(8, event.timeStamp - pointer.time) / 1.1, .12, 1);
+  pointer.time = event.timeStamp;
   pointer.last = p;
-  play.idle = 0;
-  if (play.drag) play.drag = p;
-  if (play.step === 3) return;
-  const steps = Math.ceil(Math.hypot(p.x - a.x, p.y - a.y) / 13);
-  for (let i = 1; i <= steps && !play.pending; i++) {
-    act({ x: a.x + (p.x - a.x) * i / steps, y: a.y + (p.y - a.y) * i / steps });
+  if (inWorkArea(raw)) moveTool(p);
+  if (play.fitting || play.tool === 'knock' || play.tool === 'tongs') return;
+  const n = Math.ceil(length / 11);
+  for (let i = 1; i <= n && !play.pending; i++) {
+    const sample = { x: a.x + (p.x - a.x) * i / n, y: a.y + (p.y - a.y) * i / n };
+    if (inWorkArea(sample)) act(moveTool(sample), speed);
   }
 });
 
 canvas.addEventListener('pointerup', event => {
   if (pointer?.id !== event.pointerId) return;
-  if (play.step === 3) act(position(event));
+  if (play.fitting) {
+    const end = position(event);
+    if (inWorkArea(end)) act(pointer.last);
+    else play.pose = restPose();
+  } else if ((play.tool === 'tongs' || play.tool === 'knock') && pointer.previous === play.progress &&
+      inWorkArea(position(event))) {
+    // Grabbing the handle and dragging it onto a target also works.
+    act(pointer.last);
+  }
   releasePointer(event);
 });
 
 function releasePointer(event) {
-  if (pointer?.id !== event.pointerId) return;
+  if (!pointer || (event?.pointerId !== undefined && pointer.id !== event.pointerId)) return;
   pointer = null;
-  play.drag = null;
+  play.active = false;
+  play.idle = 0;
+  audio.stopStroke();
+  if (play.fitting && event?.type !== 'pointerup') play.pose = restPose();
 }
 
 canvas.addEventListener('pointercancel', releasePointer);
 canvas.addEventListener('lostpointercapture', releasePointer);
+window.addEventListener('blur', releasePointer);
+document.addEventListener('visibilitychange', () => { if (document.hidden) releasePointer(); });
 document.addEventListener('pointerdown', () => audio.unlock(), { capture: true });
 $('#sound').addEventListener('click', () => {
   profile.sound = !profile.sound;
@@ -382,13 +493,15 @@ $('#sound').addEventListener('click', () => {
   audio.play('tap');
 });
 $('#help').addEventListener('click', () => {
+  releasePointer();
   audio.play('tap');
   let lesson = '點一件物品，跟著小手做。\n掃走蜘蛛網，擦亮家具！\n每修好一件，就得到一顆星。';
   if (mode === 'work') {
-    lesson = sequence[play.step][2] + '。\n';
-    if (play.step === 3) lesson += '從左下角拿起新零件，拖到發光處。也能直接點一下空格。';
-    else if (scene.isWindow && play.step === 2) lesson += '只在遊戲裡敲一敲喔！\n真的碎玻璃請交給大人。';
-    else if (play.step < 3) lesson += '工具已經準備好了。用手指滑過髒污或點一下發光處。';
+    lesson = sequence[play.step][2].replace(/[！。]$/, '') + '。\n';
+    if (play.fitting) lesson += '按住零件，拖到發光處再放開。也能直接點一下空格。';
+    else if (play.painting) lesson += '沿著外框跟中間的十字刷一刷。刷過的地方就會變色！';
+    else if (scene.isWindow && play.tool === 'knock') lesson += '只在遊戲裡敲一敲喔！\n真的碎玻璃請交給大人。';
+    else if (!play.choosing) lesson += '工具已經準備好了。用手指滑過髒污或點一下發光處。';
     else lesson += '點下方的顏色，看看新造型！';
   }
   if (mode === 'result') lesson = '點「看整新前」比一比。回到房間後，找下一件需要幫忙的物品。';
@@ -419,7 +532,18 @@ styles.forEach((style, i) => {
   button.append(swatch, style.title);
   button.className = 'cream';
   const choose = () => {
-    if (mode === 'work' && play.step === 4) showResult(i, true);
+    if (mode !== 'work' || play.pending) return;
+    if (play.choosing) return showResult(i, true);
+    if (!play.painting || play.color === i) return;
+    finishScene(scene, i);
+    play.color = i;
+    play.idle = 0;
+    for (const choice of $('#styles').children) {
+      choice.setAttribute('aria-pressed', choice === button);
+    }
+    $('#instruction span').textContent = '沿著外框和十字刷一刷！';
+    audio.play('tap');
+    paint();
   };
   button.addEventListener('click', choose);
   // Some mobile browsers suppress the first synthetic click after a drag.
@@ -439,10 +563,15 @@ document.addEventListener('keydown', event => {
     else document.documentElement.requestFullscreen().catch(() => {});
   }
   if (event.key === 'Escape' && !document.fullscreenElement && (mode === 'work' || mode === 'result')) goBack();
-  if (event.code === 'Space' && mode === 'work' && !play.pending && !pointer && play.step < 4) {
+  if (event.code === 'Space' && mode === 'work' && !play.pending && !pointer && !play.choosing &&
+      !(play.painting && play.color === null)) {
     event.preventDefault();
     const next = targets(scene, play.step).find((_, i) => !play.cleared.has(i));
-    if (next) act(displayTarget(next));
+    if (next) {
+      const point = displayTarget(next);
+      moveTool(point);
+      act(point);
+    }
   }
 });
 
@@ -459,9 +588,12 @@ function advance(seconds) {
   if ($('#tutorial').open) return;
   clock += seconds;
   if (mode === 'work') {
-    play.idle += seconds;
-    if (play.effect?.expires < clock) play.effect = null;
-    if (play.pending && play.idle >= .42) beginStep(play.step + 1);
+    play.age += seconds;
+    if (!play.active) play.idle += seconds;
+    if (play.pending && play.idle >= .56) {
+      if (play.painting) showResult(play.color, true);
+      else beginStep(play.step + 1);
+    }
   }
   if (mode === 'result') play.reveal = Math.min(1, play.reveal + seconds / .72);
   for (const p of particles) {
@@ -505,13 +637,16 @@ window.render_game_to_text = () => {
     if (mode === 'work') {
       state.step = play.step + 1;
       state.tool = play.tool;
-      state.task = sequence[play.step][2];
+      state.totalSteps = sequence.length;
+      state.toolPose = toolPose(play, reducedMotion.matches ? 0 : clock);
+      state.color = play.color;
+      state.task = $('#instruction span').textContent;
       state.progress = play.progress;
       state.transition = play.pending;
       const remaining = targets(scene, play.step).filter((_, i) => !play.cleared.has(i));
-      state.targets = (play.step === scene.washStep ? remaining.slice(0, 1) : remaining).map(displayTarget);
-      if (play.step === 3) state.tray = tray;
-      if (play.step === 4) state.styles = styles.map(style => style.title);
+      state.targets = (play.rubbing ? remaining.slice(0, 1) : remaining).map(displayTarget);
+      if (play.fitting) state.tray = state.toolPose;
+      if (play.painting || play.choosing) state.styles = styles.map(style => style.title);
     }
   }
   return JSON.stringify(state);

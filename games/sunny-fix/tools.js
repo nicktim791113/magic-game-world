@@ -57,8 +57,6 @@ function grip(ctx, colors, top = -7) {
 }
 
 function squeegee(ctx) {
-  ctx.translate(4, 0);
-  ctx.rotate(-0.23);
   grip(ctx, plastic, -11);
   box(ctx, -44, -36, 88, 11, 3.4, gradient(ctx, 0, -36, 0, -25, ['#606683', '#292841']));
   line(ctx, 'M-40 -33 H40', '#9da3ba', 1.8);
@@ -71,7 +69,6 @@ function squeegee(ctx) {
 }
 
 function scrubBrush(ctx) {
-  ctx.rotate(-0.32);
   const bristles = gradient(ctx, 0, 6, 0, 30, ['#c78554', '#ffce73', '#fff1bd']);
   for (let i = -4; i <= 4; i++) {
     ctx.save();
@@ -92,8 +89,6 @@ function scrubBrush(ctx) {
 }
 
 function mallet(ctx) {
-  ctx.translate(8, 3);
-  ctx.rotate(-0.53);
   box(ctx, -7, -18, 14, 48, 6, gradient(ctx, -7, 0, 7, 0, honey));
   grip(ctx, plastic, 6);
   box(ctx, -32, -32, 64, 29, 7, gradient(ctx, 0, -32, 0, -3, honey));
@@ -108,7 +103,6 @@ function mallet(ctx) {
 }
 
 function sponge(ctx) {
-  ctx.rotate(-0.29);
   const silhouette = 'M-43 -14 Q-43 -28 -29 -28 Q-24 -28 -14 -25 Q0 -21 14 -25 Q43 -34 43 -14 V9 Q43 24 28 24 Q20 24 12 21 Q0 18 -12 21 Q-43 31 -43 9 Z';
   ctx.translate(0, 10);
   shape(ctx, silhouette, gradient(ctx, -20, 0, -20, 24, plastic));
@@ -128,19 +122,27 @@ function sponge(ctx) {
 }
 
 function pane(ctx) {
-  ctx.rotate(-0.12);
-  box(ctx, -35, -41, 70, 85, 6, '#649eba', '#36546d');
-  box(ctx, -35, -43, 70, 83, 6, gradient(ctx, -9, -43, 8, 40,
-    ['#71ceed', '#d2ffff', '#8adcff', '#a6e9ef']), '#326781');
-  box(ctx, -32, -40, 64, 77, 4, null, '#f7ffff', 2);
-  shape(ctx, 'M-30 -9 L-3 -38 H12 L-30 7 Z M-30 13 L16 -38 H21 L-30 19 Z M-5 35 L30 -3 V6 L3 35 Z',
-    '#ffffffa3', null);
-  sparkle(ctx, 15, -16, 13, '#fff');
-  sparkle(ctx, -18, 23, 7, '#fff');
+  box(ctx, -45, -44, 90, 91, 8, '#78dfff63', '#1a597c', 3.6);
+  box(ctx, -45, -46, 90, 90, 8, gradient(ctx, -12, -46, 14, 44,
+    ['#31b9faae', '#e7ffff8a', '#70dbff8c', '#3fb2c9ac']), '#b4ffff', 2.4);
+  box(ctx, -42, -43, 84, 84, 6, null, '#ffffffb0', 1.7);
+  shape(ctx, 'M-41 -11 L-10 -42 H6 L-41 5 Z M-41 13 L14 -42 H20 L-41 19 Z M-8 40 L41 -9 V3 L4 40 Z',
+    '#ffffff9e', null);
+  sparkle(ctx, 29, -29, 11, '#fff');
+  sparkle(ctx, -26, 26, 7, '#fff');
+  // The clear pane stays level as the child drags its suction handle.
+  oval(ctx, 0, 3, 23, 21, '#00648468');
+  oval(ctx, 0, 0, 22, 20, gradient(ctx, -7, -20, 4, 21, plastic), '#21455c');
+  oval(ctx, 0, 0, 17, 15, '#15576f', '#bbfff6', 1.8);
+  line(ctx, 'M-12 3 V-4 Q-12 -11 -5 -11 H5 Q12 -11 12 -4 V3', ink, 11);
+  line(ctx, 'M-12 3 V-4 Q-12 -11 -5 -11 H5 Q12 -11 12 -4 V3',
+    gradient(ctx, 0, -15, 0, 5, cherry), 7);
+  line(ctx, 'M-10 -10 Q-9 -13 -6 -13 H2', '#fffddd', 2);
+  for (const x of [-12, 12]) oval(ctx, x, 5, 5, 5, gradient(ctx, x, 0, x, 10, honey), ink, 1.6);
+  sparkle(ctx, 0, 1, 5, '#fffdd2');
 }
 
-function paintbrush(ctx) {
-  ctx.rotate(-0.43);
+function paintbrush(ctx, color) {
   shape(ctx, 'M-18 -5 L18 -5 Q18 7 10 12 Q7 14 9 23 L10 35 C11 51 -11 51 -10 35 L-9 23 Q-7 14 -10 12 Q-18 7 -18 -5',
     gradient(ctx, -10, 0, 10, 0, honey));
   oval(ctx, 0, 36, 3.5, 3.5, ink);
@@ -148,7 +150,7 @@ function paintbrush(ctx) {
   box(ctx, -19, -42, 38, 37, 4, gradient(ctx, -19, 0, 19, 0, ['#b87645', '#ffe6ac', '#eaa862', '#a85b38']));
   line(ctx, 'M-13 -15 V-29 M-8 -17 V-22 M0 -15 V-25 M12 -15 V-25', '#a85732', 1.4);
   shape(ctx, 'M-20 -31 V-40 Q-20 -44 -14 -44 H14 Q20 -44 20 -39 V-25 C20 -18 12 -20 12 -25 C12 -33 5 -32 4 -27 C2 -21 -5 -22 -6 -28 C-7 -33 -11 -33 -13 -30 Q-20 -25 -20 -31',
-    gradient(ctx, -18, -42, 19, -26, cherry), ink, 1.9);
+    gradient(ctx, -18, -42, 19, -26, color ? ['#fff', color, color, '#663453'] : cherry), ink, 1.9);
   line(ctx, 'M-15 -40 H-3', '#ffddd7', 2.5);
   box(ctx, -20, -15, 40, 15, 3.5, gradient(ctx, -20, 0, 20, 0, metal));
   for (const x of [-13, 13]) oval(ctx, x, -7.5, 1.7, 1.7, '#476484');
@@ -196,7 +198,6 @@ function needle(ctx) {
 }
 
 function screwdriver(ctx) {
-  ctx.rotate(-0.64);
   shape(ctx, 'M-5 10 V-29 L-8 -36 L-5 -52 H5 L8 -36 L5 -29 V10 Z',
     gradient(ctx, -7, 0, 7, 0, metal));
   line(ctx, 'M-6 -37 H6', '#54778a', 2);
@@ -210,8 +211,6 @@ function screwdriver(ctx) {
 }
 
 function broom(ctx) {
-  ctx.translate(4, -1);
-  ctx.rotate(0.55);
   box(ctx, -5, -52, 10, 67, 5, gradient(ctx, -5, 0, 5, 0, honey));
   box(ctx, -7, -53, 14, 26, 6, gradient(ctx, -7, 0, 7, 0, plastic));
   oval(ctx, 0, -46, 2.5, 2.5, ink);
@@ -225,7 +224,6 @@ function broom(ctx) {
 }
 
 function glue(ctx) {
-  ctx.rotate(-0.24);
   shape(ctx, 'M-6 -24 L-4 -42 Q0 -50 4 -42 L6 -24 Z',
     gradient(ctx, -6, 0, 6, 0, honey));
   shape(ctx, 'M-13 -20 Q-13 -13 -22 -9 Q-29 -6 -29 5 V33 Q-29 43 -17 43 H17 Q29 43 29 33 V5 Q29 -6 22 -9 Q13 -13 13 -20 Z',
@@ -249,31 +247,145 @@ function glove(ctx) {
   oval(ctx, 19, 35, 4.5, 4.5, '#ffc03c', ink, 1.8);
 }
 
-const toys = { scrape: squeegee, brush: scrubBrush, knock: mallet, sponge, glass: pane,
-  paint: paintbrush, water: wateringCan, sew: needle, turn: screwdriver, sweep: broom, glue, hand: glove };
+function tongs(ctx, closed) {
+  // Paired scalloped tips and a sprung hinge.
+  oval(ctx, 43, 0, 9, 9, gradient(ctx, 40, -8, 44, 9, honey), ink);
+  oval(ctx, 43, 0, 4, 4, ink);
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.scale(1, side);
+    ctx.translate(34, 0);
+    if (closed) ctx.rotate(.158);
+    ctx.translate(-34, 0);
+    shape(ctx, 'M-39 16 Q-25 7 -18 6 L34 -3 V4 L-22 18 Q-30 20 -39 24Z',
+      gradient(ctx, 0, 4, 3, 18, metal));
+    shape(ctx, 'M-26 12 C-38 7 -42 16 -46 13 C-52 12 -54 21 -46 25 C-40 29 -35 26 -32 25 Q-25 25 -23 20 Q-20 14 -26 12Z',
+      gradient(ctx, -39, 12, -36, 28, cherry));
+    line(ctx, 'M-47 17 Q-43 19 -39 16 L-34 15', '#ffe4c7', 2.4);
+    ctx.translate(8, 8);
+    ctx.rotate(-.205);
+    box(ctx, -22, -7, 48, 15, 7, gradient(ctx, 0, -7, 0, 8, plastic));
+    line(ctx, 'M-16 -3 H2 M7 -3 H10', '#e6fff8', 2.4);
+    ctx.restore();
+  }
+  oval(ctx, 32, 0, 10, 10, gradient(ctx, 26, -9, 35, 10, honey), ink);
+  oval(ctx, 32, 0, 6.5, 6.5, '#d86b2b');
+  sparkle(ctx, 32, 0, 6.3, '#fffbd0');
+}
+
+function spray(ctx, pressed) {
+  // Pump lever, moulded bottle and translucent soap reservoir.
+  ctx.save();
+  ctx.translate(-15, -23);
+  if (pressed) ctx.rotate(-.32);
+  shape(ctx, 'M0 0 Q-1 13 -11 21 Q-14 24 -18 21 L-19 17 Q-10 10 -10 0 Z',
+    gradient(ctx, -16, 8, -4, 15, honey));
+  ctx.restore();
+  shape(ctx, 'M-4 -28 H22 V-13 Q24 -6 31 1 Q42 14 40 40 Q39 50 29 50 H-9 Q-22 49 -22 38 V21 Q-22 10 -12 3 Q-3 -4 -4 -12Z',
+    gradient(ctx, -22, 4, 40, 3, ['#62b4cf', '#d2fbff', '#f5feff', '#b6eaf8', '#579ac1']));
+  shape(ctx, 'M-19 17 Q-8 9 7 16 T37 15 L37 39 Q37 47 28 47 H-9 Q-19 47 -19 38 Z',
+    gradient(ctx, -15, 13, 3, 46, ['#91fff9', '#19d5e6', '#1889c7']), null);
+  line(ctx, 'M-18 18 Q-7 12 7 17 T36 16', '#deffff', 2);
+  for (const [x, y, r] of [[-11, 26, 3], [-7, 38, 2], [28, 36, 4], [30, 24, 2], [17, 10, 2]]) {
+    oval(ctx, x, y, r, r, '#d5ffffa6', '#fff', 1.2);
+  }
+  line(ctx, 'M-16 18 Q-15 13 -9 10 M-16 24 V31', 'white', 3);
+  oval(ctx, 9, 28, 12, 12, gradient(ctx, 3, 16, 14, 40, honey), '#b54e34', 1.6);
+  sparkle(ctx, 9, 27, 9, '#fff');
+  box(ctx, -10, -25, 36, 13, 4, gradient(ctx, -10, 0, 26, 0, plastic));
+  line(ctx, 'M-5 -22 V-16 M1 -22 V-16 M7 -22 V-16 M13 -22 V-16', '#e0fffa', 1.6);
+  shape(ctx, 'M-31 -42 Q4 -51 31 -42 Q42 -38 43 -26 Q43 -21 37 -23 Q22 -29 17 -24 H-13 L-22 -29 H-31 Z',
+    gradient(ctx, 0, -47, 0, -24, cherry));
+  line(ctx, 'M-19 -40 Q-8 -43 7 -42 M13 -42 L19 -41', '#ffe3d2', 3);
+  box(ctx, -42, -46, 16, 21, 4, gradient(ctx, 0, -46, 0, -26, honey));
+  box(ctx, -46, -42, 6, 13, 3, gradient(ctx, 0, -42, 0, -29, metal), ink, 1.6);
+}
+
+function vacuum(ctx) {
+  const handle = 'M8 -21 Q13 -45 33 -39 Q52 -33 30 -10';
+  line(ctx, handle, ink, 15);
+  line(ctx, handle, gradient(ctx, 6, -42, 33, -16, plastic), 10);
+  line(ctx, 'M15 -36 Q22 -45 33 -41', '#e9ffff', 2.1);
+  box(ctx, -48, 1, 28, 17, 5, gradient(ctx, 0, 1, 0, 18, metal));
+  box(ctx, -51, -5, 10, 29, 4, gradient(ctx, 0, -5, 0, 24, plastic));
+  shape(ctx, 'M-31 -4 Q-24 -19 9 -19 V35 Q-24 36 -31 21Z',
+    gradient(ctx, 0, -18, 0, 34, ['#acfaff', '#67ddec', '#1594ae', '#10618e']));
+  shape(ctx, 'M-29 15 Q-22 24 -16 18 T3 21 V32 Q-27 32 -29 20Z', '#f9ba64', null);
+  for (const [x, y, r] of [[-20, 7, 3], [-9, 17, 2.5], [-14, 26, 1.8]]) oval(ctx, x, y, r, r, '#ffe5ad');
+  line(ctx, 'M-25 3 Q-23 -8 -10 -9', '#e3ffff', 3.3);
+  shape(ctx, 'M2 -22 H17 Q38 -22 47 -5 Q52 4 49 16 Q45 37 23 37 H2Z',
+    gradient(ctx, 0, -22, 0, 37, cherry));
+  box(ctx, -4, -23, 12, 61, 5, gradient(ctx, 0, -23, 0, 38, honey));
+  line(ctx, 'M0 -14 V7 M14 -16 Q25 -16 32 -12', '#ffebbf', 2.8);
+  oval(ctx, 28, 8, 15, 15, gradient(ctx, 20, -6, 33, 23, honey), ink);
+  oval(ctx, 28, 8, 11, 11, gradient(ctx, 23, -3, 31, 19, plastic), ink, 1.5);
+  for (const x of [23, 28, 33]) line(ctx, 'M' + x + ' 4v8', '#20566a', 2.4);
+}
+
+function duster(ctx) {
+  box(ctx, 3, -6, 47, 12, 6, gradient(ctx, 0, -6, 0, 6, metal));
+  box(ctx, 13, -10, 40, 20, 9, gradient(ctx, 0, -10, 0, 10, plastic));
+  line(ctx, 'M20 -5 H34', '#d0fffc', 2.5);
+  oval(ctx, 44, 0, 4, 4, ink);
+  box(ctx, 8, -12, 10, 24, 4, gradient(ctx, 0, -12, 0, 12, honey));
+  const fluff = 'M9 -11 C13 -24 3 -32 -7 -28 C-15 -38 -25 -32 -27 -26 C-42 -31 -48 -20 -44 -12 C-55 -10 -56 5 -46 11 C-49 25 -35 27 -30 23 C-23 37 -10 34 -7 27 C6 34 17 18 10 10 C17 4 16 -4 9 -11Z';
+  shape(ctx, fluff, gradient(ctx, -34, -28, -14, 30, ['#fff9e5', '#fae7ff', '#c598e4', '#9160bb']));
+  line(ctx, 'M-42 -5 Q-40 -11 -32 -11 Q-34 -22 -24 -20 M-17 -18 Q-11 -25 -6 -17', '#fff', 4);
+  line(ctx, 'M-37 9 Q-29 14 -24 8 Q-13 17 -6 7 M-11 -5 Q-6 0 -1 -4', '#a677cc', 2.6);
+  sparkle(ctx, -18, -2, 11, '#fff');
+  sparkle(ctx, 2, 15, 6, '#ffeb95');
+}
+
+// tip is a contact point in the unrotated illustration. Both icon and work
+// rotations share one sprite so its tip never slides when the handle pivots.
+const toys = {
+  scrape: { draw: squeegee, tip: [0, -36], icon: -.23, work: -.9 },
+  brush: { draw: scrubBrush, tip: [0, 31], icon: -.32, work: 1.05 },
+  knock: { draw: mallet, tip: [-37, -17], icon: -.53, work: -.42 },
+  sponge: { draw: sponge, tip: [0, 0], icon: -.29, work: -.29 },
+  glass: { draw: pane, tip: [0, 0], icon: -.12, work: 0 },
+  paint: { draw: paintbrush, tip: [0, -43], icon: -.43, work: -.72 },
+  water: { draw: wateringCan, tip: [-42, -16], work: -.15 },
+  sew: { draw: needle, tip: [-37, -42], work: 0 },
+  turn: { draw: screwdriver, tip: [0, -52], icon: -.64, work: -.76 },
+  sweep: { draw: broom, tip: [0, 46], icon: .55, work: .76 },
+  glue: { draw: glue, tip: [0, -46], icon: -.24, work: -.58 },
+  hand: { draw: glove, tip: [-25, -38], work: 0 },
+  tongs: { draw: tongs, tip: [-41, 0], icon: -.58, work: .5 },
+  duster: { draw: duster, tip: [-42, 0], icon: -.64, work: .49 },
+  spray: { draw: spray, tip: [-70, -35], icon: -.1, work: .13 },
+  vacuum: { draw: vacuum, tip: [-51, 9], icon: -.27, work: .46 },
+};
 
 // Bake the bevels once, then animate the whole tool with the player's gesture.
 const sprites = new Map();
-function toySprite(kind) {
-  if (!sprites.has(kind)) {
+function toySprite(kind, option) {
+  const key = option ? kind + ':' + option : kind;
+  if (!sprites.has(key)) {
     const image = document.createElement('canvas');
     image.width = image.height = 336;
     const ctx = image.getContext('2d');
     ctx.setTransform(3, 0, 0, 3, 168, 168);
     ctx.lineCap = ctx.lineJoin = 'round';
-    toys[kind](ctx);
-    sprites.set(kind, image);
+    toys[kind].draw(ctx, option);
+    sprites.set(key, image);
   }
-  return sprites.get(kind);
+  return sprites.get(key);
 }
 
 export function drawTool(ctx, kind, x, y, size, angle = 0) {
   if (!Object.hasOwn(toys, kind) || size <= 0) return;
   ctx.save();
   ctx.translate(x, y);
-  ctx.rotate(angle);
+  ctx.rotate(angle + (toys[kind].icon || 0));
   const scale = size / 100;
   ctx.scale(scale, scale);
+  stamp(ctx, kind);
+  ctx.restore();
+}
+
+function stamp(ctx, kind, option) {
+  ctx.save();
   const transform = ctx.getTransform();
   const unit = Math.hypot(transform.a, transform.b);
   ctx.shadowColor = '#51262b55';
@@ -281,7 +393,122 @@ export function drawTool(ctx, kind, x, y, size, angle = 0) {
   ctx.shadowOffsetY = unit * 4;
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(toySprite(kind), -56, -56, 112, 112);
+  ctx.drawImage(toySprite(kind, option), -56, -56, 112, 112);
+  ctx.restore();
+}
+
+// Particle paths use the same local coordinates as the nozzle and mirror with it.
+function mist(ctx, t) {
+  for (let i = 0; i < 10; i++) {
+    const f = (t * 3.4 + i * .37) % 1;
+    const x = -46 - f * (i % 2 ? 27 : 35);
+    const y = -35 + Math.sin(i * 19.7) * f * 20;
+    const r = 1.4 + f * 2.2;
+    oval(ctx, x, y, r, r, '#93f5ffbe', '#ffffffcc', 1);
+  }
+  sparkle(ctx, -70, -35, 6 + 2 * Math.cos(t * 17), '#eaffff');
+}
+
+function breeze(ctx, t) {
+  for (let i = -1; i <= 1; i++) {
+    const f = (t * 3 + (i + 1) * .38) % 1;
+    const x = -76 + 17 * f;
+    const y = 9 + i * (18 - f * 8);
+    const arc = new Path2D();
+    arc.moveTo(x, y);
+    arc.quadraticCurveTo(x + 5, y, x + 9, y - i * 4);
+    line(ctx, arc, '#2e8395aa', 4);
+    line(ctx, arc, '#deffff', 2.4);
+  }
+}
+
+// x and y are the actual contact point, not the middle of the toy. A tool
+// remains visible even at rest; active only changes its gesture.
+export function drawWorkingTool(ctx, kind, x, y, {
+  size = 118, flip = false, active = false, t = 0, color, carry = false,
+  lift = Math.min(1, Math.max(0, (y - 480) / 79)),
+} = {}) {
+  if (!Object.hasOwn(toys, kind) || size <= 0) return;
+  const { tip, work } = toys[kind];
+  const top = Math.min(1, Math.max(0, (235 - y) / 68));
+  const pulse = active ? Math.sin(t * 17) : 0;
+  const scale = size / 100;
+  let angle = work;
+  let option;
+  let sx = 1;
+  let sy = 1;
+  switch (kind) {
+    case 'tongs':
+      option = carry || (active && pulse > -.5);
+      angle += .09 * pulse - .69 * lift;
+      break;
+    case 'spray':
+      option = active && pulse > 0;
+      angle += pulse * .04 - .76 * lift;
+      sx = sy = .86;
+      break;
+    case 'duster':
+      angle += pulse * .22 - .65 * lift;
+      if (active) sx = .94;
+      break;
+    case 'vacuum':
+      angle += pulse * .025 - 1.08 * Math.min(1, Math.max(0, (y - 385) / 120));
+      break;
+    case 'brush':
+      angle += pulse * .12 + .45 * top;
+      if (active) sy = .89 + pulse * .05;
+      break;
+    case 'sweep':
+      angle += pulse * .2 + .81 * top;
+      break;
+    case 'knock':
+      // Rock the weight around the striking face and recoil between taps.
+      angle += active ? -.32 * Math.abs(pulse) : -.15;
+      angle -= .42 * lift;
+      break;
+    case 'paint':
+      option = color?.color || color;
+      angle += pulse * .11 - .86 * lift;
+      break;
+    case 'scrape':
+      angle += pulse * .06 - .73 * lift;
+      break;
+    case 'glue':
+    case 'turn':
+    case 'sew':
+      angle += pulse * (kind === 'turn' ? .14 : .06) - .93 * lift;
+      if (kind === 'sew' && active) sx = sy = .9 + pulse * .08;
+      break;
+    case 'sponge':
+      if (active) {
+        sx = 1.03 + pulse * .04;
+        sy = .83 + pulse * .08;
+      }
+      break;
+    case 'glass':
+      sx = sy = active ? 1.08 : 1;
+      break;
+  }
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(flip && kind !== 'glass' ? -scale : scale, scale);
+  ctx.rotate(angle);
+  ctx.scale(sx, sy);
+  if (carry && kind === 'tongs') drawPest(ctx, 'trash', -12, 0, 43, t);
+  if (active && kind === 'knock') {
+    const hit = 1 - Math.abs(pulse);
+    ctx.save();
+    ctx.globalAlpha *= hit;
+    ctx.lineCap = 'round';
+    const rays = 'M-8 -7 L-16 -16 M-10 0 H-23 M-8 7 L-16 16';
+    line(ctx, rays, '#ff9f24', 5);
+    line(ctx, rays, '#fffcd0', 2.7);
+    ctx.restore();
+  }
+  ctx.translate(-tip[0], -tip[1]);
+  stamp(ctx, kind, option);
+  if (active && kind === 'spray') mist(ctx, t);
+  if (active && kind === 'vacuum') breeze(ctx, t);
   ctx.restore();
 }
 

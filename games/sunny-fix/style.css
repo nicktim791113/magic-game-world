@@ -269,3 +269,29 @@ dialog button { margin: auto; width: 66% }
   .spot.next > span { animation: none }
   #gauge div { transition: none }
 }
+
+/* Keep ten nodes on a single line without shrinking the touch controls. */
+#work.window #steps { inset: 11% 4% auto }
+#work.window #steps li {
+  width: 7.5cqw; height: 7.5cqw; font-size: 3.85cqw;
+  border-width: .46cqw; font-variant-numeric: tabular-nums;
+}
+#work.window #steps li.current { scale: 1.13; outline-width: .58cqw }
+#toolName {
+  position: absolute;
+  left: 3.5%; top: 87.7%; width: 24%; height: 6.5%;
+  display: grid; place-items: center;
+  color: #fff4cd; font-size: 4.25cqw; font-weight: 900;
+  border: .55cqw solid #994522; border-radius: 3.3cqw;
+  box-shadow: inset 0 .48cqw #ffdd8563, 0 .65cqw #7d3c1d, 0 1cqw 1cqw #803f2866;
+  text-shadow: 0 .35cqw #52200e;
+  background: linear-gradient(#c87535, #9b4c23);
+}
+#work.painting #gauge { top: 83.8%; left: 18%; width: 64%; height: 2.8% }
+#work.painting #styles { bottom: 1.7% }
+#work.painting #styles button { padding-block: .7cqw 1.1cqw; gap: .3cqw }
+#work.painting #styles button[aria-pressed="true"] {
+  outline: .85cqw solid #13715b;
+  background: #ddffcf;
+  box-shadow: inset 0 .8cqw white, 0 .75cqw #2a825c, 0 0 3cqw #ffffaa;
+}

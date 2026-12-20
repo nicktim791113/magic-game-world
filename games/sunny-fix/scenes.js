@@ -1,5 +1,6 @@
 import { levels, rooms, styles } from './levels.js';
-import { drawPest, drawTool } from './tools.js';
+import { drawPest, drawTool, drawWorkingTool } from './tools.js';
+import { prepareWindow, windowTargets, drawWindowLayers } from './window.js';
 
 export const W = 480;
 export const H = 854;
@@ -257,15 +258,26 @@ function windowFrame(style) {
       }
     }
   });
+  if (style === null) {
+    // Unpainted timber is slightly weathered. Leave glass colours intact.
+    const wood = layer();
+    wood.drawImage(ctx.canvas, 0, 0, W, H);
+    wood.globalCompositeOperation = 'color';
+    wood.fillStyle = '#be8655';
+    wood.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.drawImage(wood.canvas, 0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over';
+  }
   for (const { x, y } of panes) {
     ctx.save();
     box(ctx, x - 1, y - 1, paneW + 2, paneH + 2, 6);
     ctx.clip();
     ctx.drawImage(art.view, 73, 209, 334, 341);
     ctx.restore();
-    box(ctx, x - 1, y - 1, paneW + 2, paneH + 2, 6, null, styles[style].dark, 2);
+    box(ctx, x - 1, y - 1, paneW + 2, paneH + 2, 6, null, styles[style ?? 0].dark, 2);
   }
-  sprig(ctx, 240, 188, style, 18);
+  if (style !== null) sprig(ctx, 240, 188, style, 18);
   return ctx.canvas;
 }
 
@@ -409,13 +421,30 @@ function makeDirt(scene) {
   return { image: ctx.canvas, samples, total: samples.length };
 }
 
-export function wipe(scene, x, y) {
+export function wipe(scene, x, y, flip) {
   const dirt = scene.dirt;
   const ctx = dirt.image.getContext('2d');
-  const radius = 51;
   ctx.globalCompositeOperation = 'destination-out';
-  disk(ctx, x, y, radius, 'black');
-  dirt.samples = dirt.samples.filter(p => Math.hypot(p.x - x, p.y - y) > radius);
+  if (scene.isWindow) {
+    // Orient the wet edge and the coverage test along the squeegee blade.
+    const angle = flip ? .9 : -.9;
+    const c = Math.cos(angle), s = Math.sin(angle);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    box(ctx, -53, -32, 106, 64, 19, '#000');
+    for (let i = -4; i <= 4; i++) disk(ctx, i * 10, 29, 6 + i % 3, '#0009');
+    ctx.restore();
+    dirt.samples = dirt.samples.filter(p => {
+      const dx = p.x - x, dy = p.y - y;
+      const u = Math.max(0, Math.abs(dx * c + dy * s) - 34);
+      const v = Math.max(0, Math.abs(dy * c - dx * s) - 13);
+      return u * u + v * v > 19 * 19;
+    });
+  } else {
+    disk(ctx, x, y, 51, 'black');
+    dirt.samples = dirt.samples.filter(p => (p.x - x) ** 2 + (p.y - y) ** 2 > 51 ** 2);
+  }
   return 1 - dirt.samples.length / dirt.total;
 }
 
@@ -426,15 +455,11 @@ function onObject(rect, [x, y, radius = 10]) {
 export function createScene(source, room) {
   const isWindow = source.id === 'window';
   const level = { ...source };
-  const scene = { level, isWindow, background: closeBackground(room), washStep: isWindow ? 0 : 1 };
+  const scene = { level, isWindow, background: closeBackground(room), washStep: isWindow ? 4 : 1 };
   if (isWindow) {
-    scene.base = windowFrame(0);
+    scene.base = windowFrame(null);
     scene.damage = panes.map(p => ({ x: p.x + paneW / 2, y: p.y + paneH / 2, r: 78 }));
     scene.pieces = scene.damage;
-    scene.debris = [
-      [91, 226, 'web'], [389, 236, 'spider'], [67, 379, 'bug'],
-      [408, 431, 'web'], [123, 557, 'trash'], [313, 564, 'bug'],
-    ];
   } else {
     const w = surfaceSize * level.sprite[2] / Math.max(level.sprite[2], level.sprite[3]);
     const h = surfaceSize * level.sprite[3] / Math.max(level.sprite[2], level.sprite[3]);
@@ -446,13 +471,14 @@ export function createScene(source, room) {
       [94, 252, 'web'], [348, 294, 'bug'], [197, 357, 'spider'],
       [111, 472, 'trash'], [350, 480, 'web'], [251, 518, 'trash'],
     ];
+    scene.debris = scene.debris.map(([x, y, kind]) => ({ x, y, kind, r: 50 }));
   }
-  scene.debris = scene.debris.map(([x, y, kind]) => ({ x, y, kind, r: 50 }));
   scene.dirt = makeDirt(scene);
   const original = layer(1);
   original.drawImage(scene.dirt.image, 0, 0);
   scene.originalDirt = original.canvas;
   scene.unfinished = withShadow(scene.base);
+  if (isWindow) prepareWindow(scene, layer);
   return scene;
 }
 
@@ -471,6 +497,7 @@ function withShadow(image) {
 }
 
 export function targets(scene, step) {
+  if (scene.isWindow) return windowTargets(scene, step);
   if (step === scene.washStep) return scene.dirt.samples;
   if (step < 2) return scene.debris;
   if (step === 2) return scene.damage;
@@ -479,10 +506,6 @@ export function targets(scene, step) {
 }
 
 function drawPiece(ctx, scene, index, x, y, size) {
-  if (scene.isWindow) {
-    drawTool(ctx, 'glass', x, y, size);
-    return;
-  }
   const part = scene.pieces[index];
   ctx.save();
   disk(ctx, x, y, size / 2, '#fff4c7');
@@ -521,35 +544,105 @@ function drawDebris(ctx, debris, t) {
   }
 }
 
+// Only the contact point moves. A tool can hover for as long as needed
+// without erasing, fitting, painting or firing a sound.
+export function toolPose(play, t) {
+  const { pose, age, pending, idle, active, still } = play;
+  const enter = still ? 1 : Math.min(1, age / .36);
+  const exit = !still && pending ? Math.max(0, (idle - .26) / .30) : 0;
+  const lift = Math.min(1, idle * 6);
+  const transit = Math.max((1 - enter) ** 3, Math.min(1, exit ** 2));
+  const x = pose.x + (tray.x + 14 - pose.x) * transit;
+  const raise = pose.y < 220 ? 12 : play.tool === 'vacuum' ? -25 : -6;
+  const dy = still || active ? 0 : lift * (Math.sin(t * 3) * 3 + raise);
+  const y = pose.y + dy + (555 - pose.y) * transit;
+  return { x, y, active, visible: true, size: 115 - transit * 34, flip: pose.flip && transit < .6 };
+}
+
+function drawEquipment(ctx, scene, play, t, ratio) {
+  const { step, cleared, tool, fitting, rubbing, pending, idle, color } = play;
+  const list = targets(scene, step);
+  const next = list.findIndex((_, i) => !cleared.has(i));
+  const pose = toolPose(play, t);
+  const waiting = play.painting && color === null;
+  const guided = !pending && !waiting && !play.active && idle >= 3;
+  const target = list[next];
+  if (!pending && !rubbing && !fitting) {
+    list.forEach((p, i) => {
+      if (cleared.has(i)) return;
+      if (guided && i === next) ring(ctx, p.x, closeY(p.y, ratio), 43, t);
+      ring(ctx, p.x, closeY(p.y, ratio), tool === 'duster' ? 52 : 36, t);
+    });
+  }
+  if (guided && target && rubbing) ring(ctx, target.x, closeY(target.y, ratio), 27, t);
+  if (tool === 'piece') {
+    const index = next < 0 ? scene.pieces.length - 1 : next;
+    drawPiece(ctx, scene, index, pose.x, pose.y, pose.size * .72);
+  } else {
+    // Even the final tap gets its full contact animation before the switch.
+    const impact = play.age - play.lastHit;
+    const active = !play.still && (play.active || impact < .26);
+    drawWorkingTool(ctx, tool, pose.x, pose.y, {
+      ...pose, active, t: active ? (play.age - play.started) : t,
+      color: styles[color]?.color, carry: tool === 'tongs' && impact < .33,
+    });
+  }
+  // One-way hints fade at the destination. They never touch the real state.
+  if (!guided || !target || idle < 5 || play.still) return;
+  const phase = ((idle - 5) % 5) / 1.55;
+  if (phase > 1) return;
+  let x = target.x;
+  let y = closeY(target.y, ratio);
+  if (fitting) {
+    x = pose.x + (x - pose.x) * phase;
+    y = pose.y + (y - pose.y) * phase;
+  } else if (rubbing) {
+    x += (phase - .5) * 50;
+    y += (phase - .5) * 17;
+  } else y += Math.sin(phase * 4 * Math.PI) * 7;
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, phase * 6, (1 - phase) * 5);
+  drawTool(ctx, 'hand', Math.min(437, x + 20), Math.min(560, y + 25), 74, -.1);
+  ctx.restore();
+}
+
 export function drawClose(ctx, scene, play, t, ratio) {
-  const { step, cleared, tool, drag, effect, before } = play;
-  const done = step === 5;
+  const { step, cleared, before, done } = play;
   const showClean = done && !before;
   ctx.drawImage(scene.background, 0, 0, W, H);
   ctx.save();
   ctx.translate(0, closeY(0, ratio));
   ctx.scale(1, ratio);
-  const painting = showClean && play.reveal < 1;
+  const painting = !scene.isWindow && showClean && play.reveal < 1;
   const edge = painting ? Math.round(W * play.reveal) : W;
   if (painting) {
     ctx.drawImage(scene.unfinished, 0, 0, W, H);
     if (edge) ctx.drawImage(scene.finished, 0, 0, edge * 2, H * 2, 0, 0, edge, H);
+  } else if (play.painting && !done && play.color !== null) {
+    ctx.drawImage(scene.finished, 0, 0, W, H);
+    if (!play.pending) ctx.drawImage(scene.coat.ctx.canvas, 0, 0, W, H);
   } else ctx.drawImage(showClean ? scene.finished : scene.unfinished, 0, 0, W, H);
+
   if (scene.isWindow) {
     panes.forEach((pane, i) => {
-      if (before || step < 2 || (step === 2 && !cleared.has(i))) {
+      if (before || step < 6 || (step === 6 && !cleared.has(i))) {
         glass(ctx, pane, true, i);
-      } else if (step > 3 || (step === 3 && cleared.has(i))) {
+      } else if (step > 8 || (step === 8 && cleared.has(i))) {
         glass(ctx, pane, false, i);
+        if (step === 8 && !play.still) {
+          const glow = Math.max(0, 1 - (play.age - play.hits.get(i)) * 2.5);
+          box(ctx, pane.x, pane.y, paneW, paneH, 8, 'rgba(255,255,210,' + glow * .75 + ')');
+        }
       } else {
         ctx.save();
         ctx.setLineDash([11, 7]);
         ctx.lineDashOffset = -14 * t;
         box(ctx, pane.x + 5, pane.y + 5, paneW - 10, paneH - 10, 11,
-          '#1747606e', step === 3 ? '#fff59f' : '#fff3d895', step === 3 ? 5 : 2);
+          '#1747606e', step === 8 ? '#fff59f' : '#fff3d895', step === 8 ? 5 : 2);
         ctx.restore();
       }
     });
+    drawWindowLayers(ctx, scene, play, t);
   } else {
     scene.pieces.forEach((p, i) => {
       if (!before && (step > 3 || (step === 3 && cleared.has(i)))) return;
@@ -567,16 +660,16 @@ export function drawClose(ctx, scene, play, t, ratio) {
       const { x, y, w, h } = scene.level.rect;
       sprig(ctx, x + w * .78, y + h * .35, scene.style, 21);
     }
-  }
-  if (before || step <= scene.washStep) {
-    ctx.globalAlpha = .82;
-    ctx.drawImage(before ? scene.originalDirt : scene.dirt.image, 0, 0);
-    ctx.globalAlpha = 1;
-  }
-  if (before || step <= 1 - scene.washStep) {
-    scene.debris.forEach((p, i) => {
-      if (step !== 1 - scene.washStep || !cleared.has(i)) drawDebris(ctx, p, t);
-    });
+    if (before || step <= scene.washStep) {
+      ctx.globalAlpha = .82;
+      ctx.drawImage(before ? scene.originalDirt : scene.dirt.image, 0, 0);
+      ctx.globalAlpha = 1;
+    }
+    if (before || step === 0) {
+      scene.debris.forEach((p, i) => {
+        if (before || !cleared.has(i)) drawDebris(ctx, p, t);
+      });
+    }
   }
   if (showClean) {
     for (let i = 0; i < 9; i++) {
@@ -592,46 +685,5 @@ export function drawClose(ctx, scene, play, t, ratio) {
     drawTool(ctx, 'paint', edge + 17, y + 25, 114, Math.sin(t * 20) * .24);
   }
   ctx.restore();
-  if (step >= 4) return;
-
-  const list = targets(scene, step);
-  const next = list.findIndex((_, i) => !cleared.has(i));
-  if (next === -1) return;
-  const target = step === scene.washStep ? list[Math.floor(list.length * .39)] : list[next];
-  const fitting = step === 3;
-  if (step === 2 || (step < 2 && step !== scene.washStep)) {
-    list.forEach((p, i) => {
-      if (!cleared.has(i)) ring(ctx, p.x, closeY(p.y, ratio), step === 2 ? 33 : 39, t);
-    });
-  }
-  disk(ctx, tray.x, tray.y + 4, 53, '#803c20');
-  disk(ctx, tray.x, tray.y, 52, '#ffde86');
-  disk(ctx, tray.x, tray.y, 46, '#a65a2e');
-  disk(ctx, tray.x, tray.y + 2, 43, '#f7bd70');
-  if (fitting) {
-    if (!drag) drawPiece(ctx, scene, next, tray.x, tray.y, 73);
-    else drawPiece(ctx, scene, next, drag.x, drag.y - 22, 93);
-  } else {
-    drawTool(ctx, tool, tray.x, tray.y, 85);
-    if (drag || effect) {
-      const p = drag || effect;
-      const phase = Math.sin(t * 14);
-      const angle = tool === 'turn' ? t * 5 : phase * .26;
-      const dy = tool === 'scrape' ? 30 : tool === 'knock' ? 12 : -24;
-      drawTool(ctx, tool, p.x + 13, p.y + dy, 106, angle);
-    }
-  }
-  if (!drag && !effect && play.idle > .85) {
-    const phase = (1 - Math.cos((play.idle - .85) * 3)) / 2;
-    let { x, y } = target;
-    y = closeY(y, ratio);
-    if (fitting) {
-      x = tray.x + (x - tray.x) * phase;
-      y = tray.y + (y - tray.y) * phase;
-    } else if (step === scene.washStep) {
-      x += (phase - .5) * 47;
-      y += (phase - .5) * 21;
-    } else y -= 10 * phase;
-    drawTool(ctx, 'hand', Math.min(431, x + 19), y + 30, 79, -.1);
-  }
+  if (!done) drawEquipment(ctx, scene, play, t, ratio);
 }

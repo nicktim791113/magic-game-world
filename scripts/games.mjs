@@ -63,7 +63,7 @@ export const games = [
     title: '暖暖修繕屋',
     description: '擦掉髒污、修好窗戶，讓小屋亮晶晶。',
     files: [
-      'index.html', 'style.css', 'game.js', 'levels.js', 'scenes.js', 'tools.js',
+      'index.html', 'style.css', 'game.js', 'levels.js', 'scenes.js', 'window.js', 'tools.js',
       'audio.js', 'manifest.webmanifest', 'sw.js', 'art',
     ],
   },
